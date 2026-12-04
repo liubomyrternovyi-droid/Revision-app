@@ -3,340 +3,517 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Revise</title>
+<title>Study Time</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#1a1a2e">
 <style>
   :root {
-    --ink: #1a1a2e;
-    --surface: #25253f;
-    --line: #38385a;
-    --text: #ecebf7;
-    --muted: #9c9bbd;
-    --paper: #fbf9f3;
-    --paper-text: #22223a;
-    --accent: #8fa8ff;
-    --good: #6fdcae;
-    --bad: #ff8a8a;
-    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    color-scheme: dark;
+    --bg: #1a1a2e;
+    --surface: #232341;
+    --surface2: #2d2d50;
+    --line: #36365c;
+    --text: #eeeefa;
+    --muted: #9d9cc0;
+    --accent: #b9a4ff;
+    --danger: #ff8fa3;
+    --font: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; margin: 0; }
   body {
-    background: var(--ink);
-    color: var(--text);
-    font-family: var(--sans);
-    display: flex;
-    flex-direction: column;
+    background: var(--bg); color: var(--text); font-family: var(--font);
+    display: flex; flex-direction: column;
     padding-top: env(safe-area-inset-top, 0px);
   }
-  header { padding: 14px 18px 8px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
-  header h1 { font-size: 1.25rem; margin: 0; font-weight: 700; letter-spacing: .2px; }
-  select, input, textarea, button { font: inherit; }
-  select, input, textarea {
-    background: var(--surface); color: var(--text);
-    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%;
-  }
-  header select { width: auto; max-width: 55%; }
-  textarea { resize: vertical; min-height: 84px; }
-  label { display: block; font-size: .85rem; color: var(--muted); margin: 14px 0 6px; }
-  main { flex: 1; overflow-y: auto; padding: 8px 18px 24px; }
-  nav {
-    display: flex; border-top: 1px solid var(--line); background: var(--ink);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-  nav button {
-    flex: 1; background: none; border: 0; color: var(--muted);
-    padding: 14px 0; font-size: .95rem; border-top: 3px solid transparent;
-  }
-  nav button[aria-current="page"] { color: var(--text); border-top-color: var(--accent); font-weight: 600; }
-  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, .card:focus-visible {
-    outline: 2px solid var(--accent); outline-offset: 2px;
-  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  main { flex: 1; overflow-y: auto; padding: 18px 18px 28px; animation: fade .25s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  h1 { font-size: 1.4rem; margin: 0 0 14px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .muted { color: var(--muted); }
+  .note { color: var(--muted); font-size: .85rem; line-height: 1.5; margin: 8px 0 0; }
 
-  .status { color: var(--muted); font-size: .9rem; margin: 6px 0 14px; }
-  .card {
-    background: var(--paper); color: var(--paper-text); border-radius: 18px;
-    min-height: 46vh; padding: 28px 24px; display: flex; flex-direction: column;
-    justify-content: center; align-items: center; text-align: center; cursor: pointer;
-    font-family: var(--serif); font-size: 1.3rem; line-height: 1.5;
-    white-space: pre-wrap; overflow-wrap: anywhere;
-  }
-  .card small { font-family: var(--sans); font-size: .75rem; color: #77779a; margin-bottom: 14px; }
-  .card .hint { font-family: var(--sans); font-size: .8rem; color: #77779a; margin-top: 18px; }
-  .card.answer { background: #eef1ff; }
-  .row { display: flex; gap: 12px; margin-top: 14px; }
-  .btn {
-    flex: 1; border: 0; border-radius: 12px; padding: 15px; font-weight: 600; font-size: 1rem;
-    background: var(--accent); color: var(--ink);
-  }
-  .btn.good { background: var(--good); }
-  .btn.bad { background: var(--bad); }
-  .btn.ghost { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
-  .empty { text-align: center; padding: 48px 8px; }
-  .empty h2 { margin: 0 0 8px; }
-  .empty p { color: var(--muted); margin: 0 0 20px; }
+  nav { display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  nav button { flex: 1; background: none; border: 0; padding: 10px 0 9px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .75rem; transition: color .2s; }
+  nav button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+  nav button[aria-current="page"] { color: var(--accent); }
+  nav button[aria-current="page"] svg { transform: translateY(-2px); }
 
-  .item { background: var(--surface); border-radius: 12px; padding: 12px 14px; margin-top: 10px; display: flex; gap: 10px; align-items: flex-start; }
-  .item .body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .item .q { font-weight: 600; }
-  .item .a { color: var(--muted); font-size: .9rem; margin-top: 4px; white-space: pre-wrap; }
-  .item .meta { color: var(--muted); font-size: .75rem; margin-top: 6px; }
-  .item .del { background: none; border: 0; color: var(--bad); padding: 6px; }
-  h2.section { font-size: 1rem; margin: 26px 0 0; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input, select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; width: 100%; }
+  textarea { min-height: 80px; resize: vertical; }
 
-  .boxes { display: flex; gap: 8px; margin-top: 12px; }
-  .box { flex: 1; background: var(--surface); border-radius: 10px; padding: 10px 4px; text-align: center; }
-  .box b { display: block; font-size: 1.2rem; }
-  .box span { font-size: .72rem; color: var(--muted); }
-  .note { color: var(--muted); font-size: .85rem; line-height: 1.5; }
-  @media (prefers-reduced-motion: no-preference) {
-    .card { transition: background .15s; }
+  .btn { border: 0; border-radius: 14px; padding: 14px 18px; font-weight: 700; background: var(--surface2); transition: transform .12s, filter .12s; }
+  .btn:active { transform: scale(.96); }
+  .btn.primary { background: var(--accent); color: #1a1a2e; }
+  .btn.danger { color: var(--danger); }
+  .btn.big { width: 100%; font-size: 1.05rem; padding: 16px; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row > * { flex: 1; }
+  .row > .fit { flex: 0 0 auto; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; display: inline-flex; align-items: center; gap: 8px; font-size: .92rem; transition: transform .12s, background .2s, border-color .2s; }
+  .chip:active { transform: scale(.95); }
+  .chip.on { background: var(--surface2); border-color: var(--accent); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+
+  .ringwrap { position: relative; width: min(72vw, 300px); aspect-ratio: 1; margin: 18px auto 14px; }
+  .ringwrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ringwrap .track { stroke: var(--surface2); }
+  .ringwrap .prog { transition: stroke-dashoffset 1s linear, stroke .3s; }
+  .ringwrap .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #time { font-size: 3.1rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  #rlabel { color: var(--muted); margin-top: 2px; font-size: .95rem; max-width: 70%; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .running .ringwrap { animation: breathe 4s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.015); } }
+
+  .card { background: var(--surface); border-radius: 18px; padding: 16px; margin-top: 16px; }
+  .today { text-align: center; margin-top: 16px; color: var(--muted); }
+  .today b { color: var(--text); }
+
+  .seg { display: flex; background: var(--surface); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+  .seg button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 9px; color: var(--muted); font-weight: 600; transition: background .2s, color .2s; }
+  .seg button.on { background: var(--surface2); color: var(--text); }
+  .nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .nav button { width: 40px; height: 40px; border-radius: 12px; border: 0; background: var(--surface); font-size: 1.2rem; }
+  .nav button:active { transform: scale(.92); }
+  .nav .title { font-weight: 700; }
+  .total { text-align: center; color: var(--muted); margin: 2px 0 14px; font-size: .92rem; }
+  .total b { color: var(--text); }
+
+  .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .bcol { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border: 0; background: none; padding: 0; }
+  .bplot { height: 160px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+  .bval { font-size: .68rem; color: var(--muted); height: 14px; }
+  .bar { width: 100%; max-width: 34px; border-radius: 9px; overflow: hidden; display: flex; flex-direction: column-reverse; transform-origin: bottom; }
+  .bar i { display: block; width: 100%; }
+  .anim .bar { animation: grow .5s cubic-bezier(.2,.8,.2,1) backwards; }
+  @keyframes grow { from { transform: scaleY(0); } }
+  .blab { margin-top: 8px; width: 100%; padding: 6px 0; border-radius: 10px; font-size: .78rem; color: var(--muted); line-height: 1.3; transition: background .2s; }
+  .blab b { display: block; font-size: .95rem; color: var(--text); }
+  .bcol.sel .blab { background: var(--surface2); }
+  .bcol.today .blab b { color: var(--accent); }
+
+  .wd, .mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .wd span { text-align: center; font-size: .75rem; color: var(--muted); padding-bottom: 4px; }
+  .cell { aspect-ratio: 1 / 1.1; border: 1px solid transparent; border-radius: 10px; background: var(--surface); padding: 4px 2px; font-size: .8rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; transition: transform .12s; position: relative; }
+  .cell:active { transform: scale(.94); }
+  .cell small { font-size: .62rem; color: var(--text); opacity: .9; height: 12px; }
+  .cell.blank { background: none; visibility: hidden; }
+  .cell.today { border-color: var(--accent); }
+  .cell.sel { box-shadow: 0 0 0 2px var(--text); }
+  .anim .cell:not(.blank) { animation: pop .35s ease-out backwards; }
+  @keyframes pop { from { opacity: 0; transform: scale(.85); } }
+
+  .srow { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .srow:last-child { border-bottom: 0; }
+  .srow .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .x { background: none; border: 0; color: var(--muted); padding: 6px 8px; font-size: 1rem; }
+
+  .set { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .set:last-child { border-bottom: 0; }
+  .set small { display: block; color: var(--muted); margin-top: 2px; }
+  .sw { appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 999px; background: var(--surface2); border: 0; padding: 0; position: relative; flex: none; transition: background .2s; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--text); transition: transform .2s; }
+  .sw:checked { background: var(--accent); }
+  .sw:checked::after { transform: translateX(20px); background: #1a1a2e; }
+
+  #overlay { position: fixed; inset: 0; background: rgba(10,10,22,.72); display: none; align-items: flex-end; justify-content: center; z-index: 10; padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  #overlay.on { display: flex; animation: fadein .2s ease-out; }
+  @keyframes fadein { from { opacity: 0; } }
+  .sheet { background: var(--surface); border-radius: 22px; padding: 24px 20px 20px; width: 100%; max-width: 420px; text-align: center; animation: up .3s cubic-bezier(.2,.8,.2,1); }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  .sheet p { color: var(--muted); margin: 6px 0 18px; }
+  .sheet .stack { display: grid; gap: 10px; }
+  .check { width: 68px; height: 68px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; margin: 0 auto 12px; animation: pulse 1.2s ease-in-out infinite; }
+  .check svg { width: 34px; height: 34px; stroke: #1a1a2e; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  @keyframes pulse { 50% { transform: scale(1.1); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
   }
 </style>
 </head>
 <body>
-<header>
-  <h1>Revise</h1>
-  <select id="deckSel" aria-label="Choose deck"></select>
-</header>
 <main id="view"></main>
 <nav>
-  <button data-tab="study">Study</button>
-  <button data-tab="cards">Cards</button>
-  <button data-tab="more">Progress</button>
+  <button data-tab="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>Timer</button>
+  <button data-tab="calendar"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>Calendar</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</button>
 </nav>
+<div id="overlay"></div>
 
 <script>
 (function () {
   "use strict";
-  var KEY = "revise:v1";
-  var DAY = 86400000;
-  var INTERVALS = [0, 1, 3, 7, 14]; // days until next review, by Leitner box 1-5
-  var state = { cards: [] };
-  var ui = { tab: "study", deck: "All", flipped: false, current: null, studyAll: false };
-
-  var SEED = [
-    ["Hardware", "What is the difference between RAM and ROM?", "RAM is volatile, read/write memory that holds running programs and data. ROM is non-volatile and read-only, and typically holds the bootstrap that starts the computer."],
-    ["Hardware", "Describe the fetch stage of the fetch-decode-execute cycle.", "The address in the PC is copied to the MAR. The instruction at that address is loaded into the MDR, then copied to the CIR. The PC is incremented."],
-    ["Algorithms", "What is the time complexity of binary search, and what does it require?", "O(log n). The data must be sorted."],
-    ["Algorithms", "What is the difference between a stack and a queue?", "A stack is LIFO (last in, first out) with push and pop. A queue is FIFO (first in, first out) with enqueue and dequeue."],
-    ["Programming", "Compiler vs interpreter?", "A compiler translates the whole program to machine code before it runs, giving a standalone executable. An interpreter translates and runs it line by line, so no executable is produced and it is slower to run."],
-    ["Databases", "What is a primary key?", "A field (or set of fields) that uniquely identifies each record in a table. It cannot be null or duplicated."],
-    ["Databases", "What does a foreign key do?", "It is a field in one table that matches the primary key of another table, creating a link between them."]
-  ];
-
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
-  }
-  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-  function mk(deck, q, a) { return { id: uid(), deck: deck, q: q, a: a, box: 1, due: 0 }; }
-
-  function load() {
-    var raw = null;
-    try { raw = localStorage.getItem(KEY); } catch (e) {}
-    if (raw) {
-      try {
-        var parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.cards)) { state = parsed; return; }
-      } catch (e) {}
-    }
-    state.cards = SEED.map(function (s) { return mk(s[0], s[1], s[2]); });
-    save();
-  }
-
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-  function decks() {
-    var set = {};
-    state.cards.forEach(function (c) { set[c.deck] = true; });
-    return Object.keys(set).sort();
-  }
-  function inDeck(c) { return ui.deck === "All" || c.deck === ui.deck; }
-  function dueCards() {
-    var now = Date.now();
-    return state.cards.filter(function (c) { return inDeck(c) && (ui.studyAll || c.due <= now); });
-  }
-  function pickNext() {
-    var d = dueCards();
-    if (!d.length) return null;
-    // Lowest box first so weak cards come back sooner; random within the box
-    var min = Math.min.apply(null, d.map(function (c) { return c.box; }));
-    var pool = d.filter(function (c) { return c.box === min; });
-    if (pool.length > 1 && ui.current) {
-      pool = pool.filter(function (c) { return c.id !== ui.current.id; });
-    }
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
+  var KEY = "studytime:v1";
+  var COLORS = ["#b9a4ff", "#ff9fb8", "#7fd6c2", "#ffd27f", "#8ab8ff", "#ff9f7f"];
+  var PRESETS = [15, 25, 45, 60, 90];
+  var R = 96, C = 2 * Math.PI * R;
+  var S = { subjects: [], sessions: [], timer: null, settings: { sound: true, wake: true } };
+  var today = new Date();
+  var ui = { tab: "timer", subject: null, minutes: 25, addingSub: false, mode: "week", anchor: today, sel: key(today), anim: true, stopAsk: false };
   var view = document.getElementById("view");
-  var deckSel = document.getElementById("deckSel");
+  var overlay = document.getElementById("overlay");
 
-  function renderDeckSel() {
-    var all = ["All"].concat(decks());
-    if (all.indexOf(ui.deck) < 0) ui.deck = "All";
-    deckSel.innerHTML = all.map(function (d) {
-      return '<option value="' + esc(d) + '"' + (d === ui.deck ? " selected" : "") + ">" + esc(d === "All" ? "All decks" : d) + "</option>";
-    }).join("");
+  /* ---------- helpers ---------- */
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function key(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function parseKey(k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+  function mondayOf(d) { return addDays(d, -((d.getDay() + 6) % 7)); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function fmt(sec) { var m = Math.round(sec / 60); if (m < 60) return m + "m"; var h = Math.floor(m / 60), r = m % 60; return r ? h + "h " + r + "m" : h + "h"; }
+  function fmtShort(sec) { var m = Math.round(sec / 60); if (m < 60) return m + "m"; var h = Math.floor(m / 60), r = m % 60; return r ? h + "h" + pad(r) : h + "h"; }
+  function clock(sec) { var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ":" + pad(m) : pad(m)) + ":" + pad(s); }
+  function dlabel(d, o) { return d.toLocaleDateString("en-GB", o); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function load() {
+    try {
+      var p = JSON.parse(localStorage.getItem(KEY));
+      if (p && Array.isArray(p.subjects) && Array.isArray(p.sessions)) {
+        S.subjects = p.subjects; S.sessions = p.sessions; S.timer = p.timer || null;
+        S.settings = Object.assign({ sound: true, wake: true }, p.settings || {});
+      }
+    } catch (e) {}
+  }
+  function active() { return S.subjects.filter(function (s) { return !s.archived; }); }
+  function subj(id) { return S.subjects.filter(function (s) { return s.id === id; })[0] || { id: id, name: "Removed subject", color: "#777799" }; }
+  function totals() {
+    var map = {};
+    S.sessions.forEach(function (s) {
+      var d = map[s.key] || (map[s.key] = { total: 0, by: {}, list: [] });
+      d.total += s.sec; d.by[s.subjectId] = (d.by[s.subjectId] || 0) + s.sec; d.list.push(s);
+    });
+    return map;
+  }
+  function logSession(subjectId, sec, date) {
+    if (sec < 1) return;
+    S.sessions.push({ id: uid(), subjectId: subjectId, key: key(date || new Date()), sec: Math.round(sec) });
   }
 
-  function renderStudy() {
-    var due = dueCards();
-    if (!ui.current || due.every(function (c) { return c.id !== ui.current.id; })) {
-      ui.current = pickNext();
-      ui.flipped = false;
-    }
-    var c = ui.current;
-    if (!c) {
-      var total = state.cards.filter(inDeck).length;
-      view.innerHTML = '<div class="empty"><h2>' + (total ? "Nothing due right now" : "No cards yet") + "</h2><p>" +
-        (total ? "Every card in this deck has been reviewed. Come back later, or go through them all again." : "Add your first card on the Cards tab.") +
-        "</p>" + (total ? '<button class="btn" id="again">Study all cards anyway</button>' : '<button class="btn" id="goAdd">Add a card</button>') + "</div>";
-      var a = document.getElementById("again");
-      if (a) a.onclick = function () { ui.studyAll = true; ui.current = null; render(); };
-      var g = document.getElementById("goAdd");
-      if (g) g.onclick = function () { setTab("cards"); };
-      return;
-    }
-    var left = due.length;
-    var html = '<div class="status">' + left + (left === 1 ? " card" : " cards") + (ui.studyAll ? " in this round" : " due") + "</div>";
-    html += '<div class="card' + (ui.flipped ? " answer" : "") + '" id="card" tabindex="0" role="button" aria-label="Flip card">' +
-      "<small>" + esc(c.deck) + (ui.flipped ? " · answer" : " · question") + "</small>" +
-      esc(ui.flipped ? c.a : c.q) +
-      (ui.flipped ? "" : '<span class="hint">Tap to reveal the answer</span>') + "</div>";
-    if (ui.flipped) {
-      html += '<div class="row"><button class="btn bad" id="miss">Missed it</button><button class="btn good" id="got">Got it</button></div>';
-    }
-    if (ui.studyAll) html += '<div class="row"><button class="btn ghost" id="stopAll">Back to due cards</button></div>';
-    view.innerHTML = html;
-    var cardEl = document.getElementById("card");
-    var flip = function () { ui.flipped = !ui.flipped; render(); };
-    cardEl.onclick = flip;
-    cardEl.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
-    if (ui.flipped) {
-      document.getElementById("got").onclick = function () { grade(true); };
-      document.getElementById("miss").onclick = function () { grade(false); };
-    }
-    var s = document.getElementById("stopAll");
-    if (s) s.onclick = function () { ui.studyAll = false; ui.current = null; render(); };
+  /* ---------- alarm, notifications, wake lock ---------- */
+  var ac = null, alarmIv = null, alarmStop = null, wl = null, tm = null;
+  function unlockAudio() {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {}
   }
+  document.addEventListener("pointerdown", unlockAudio);
+  function beep() {
+    if (!ac) return;
+    var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = "sine"; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.4);
+  }
+  function ringOnce() { beep(); setTimeout(beep, 250); setTimeout(beep, 500); if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); }
+  function startAlarm() { stopAlarm(); ringOnce(); alarmIv = setInterval(ringOnce, 2200); alarmStop = setTimeout(stopAlarm, 60000); }
+  function stopAlarm() { clearInterval(alarmIv); clearTimeout(alarmStop); alarmIv = alarmStop = null; if (navigator.vibrate) navigator.vibrate(0); }
+  function notify(title, body) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    var o = { body: body, tag: "study-timer", icon: "icon-192.png", badge: "icon-192.png", vibrate: [300, 150, 300, 150, 300], requireInteraction: true };
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.ready.then(function (r) { return r.showNotification(title, o); }).catch(function () { try { new Notification(title, o); } catch (e) {} });
+    } else { try { new Notification(title, o); } catch (e) {} }
+  }
+  function wake() {
+    if (!S.settings.wake || !navigator.wakeLock || !S.timer || S.timer.status !== "running" || wl) return;
+    navigator.wakeLock.request("screen").then(function (l) { wl = l; l.addEventListener("release", function () { wl = null; }); }).catch(function () {});
+  }
+  function unwake() { if (wl) { wl.release().catch(function () {}); wl = null; } }
 
-  function grade(correct) {
-    var c = ui.current;
-    if (!c) return;
-    c.box = correct ? Math.min(5, c.box + 1) : 1;
-    c.due = Date.now() + INTERVALS[c.box - 1] * DAY;
-    save();
-    ui.flipped = false;
-    ui.current = null;
+  /* ---------- timer logic ---------- */
+  function remaining(t) { return t.status === "running" ? Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000)) : t.remaining; }
+  function schedule() {
+    clearTimeout(tm);
+    var t = S.timer;
+    if (t && t.status === "running") tm = setTimeout(tick, Math.max(0, t.endAt - Date.now()) + 60);
+  }
+  function startTimer() {
+    if (!ui.subject) return;
+    var total = Math.max(1, Math.min(600, Math.round(ui.minutes))) * 60;
+    S.timer = { subjectId: ui.subject, total: total, status: "running", endAt: Date.now() + total * 1000, remaining: total };
+    save(); unlockAudio(); schedule(); wake();
+    if ("Notification" in window && Notification.permission === "default") { try { Notification.requestPermission(); } catch (e) {} }
     render();
   }
+  function pauseTimer() { var t = S.timer; t.remaining = remaining(t); t.status = "paused"; clearTimeout(tm); unwake(); save(); render(); }
+  function resumeTimer() { var t = S.timer; t.endAt = Date.now() + t.remaining * 1000; t.status = "running"; schedule(); wake(); save(); render(); }
+  function finish() {
+    var t = S.timer;
+    if (!t || t.status === "done") return;
+    var late = Date.now() - t.endAt;
+    t.status = "done"; t.remaining = 0; ui.stopAsk = false;
+    logSession(t.subjectId, t.total, new Date(t.endAt));
+    save(); unwake(); clearTimeout(tm);
+    var name = subj(t.subjectId).name;
+    if (late < 30000 && S.settings.sound) startAlarm();
+    if (document.visibilityState !== "visible") notify("Time is up", "You studied " + name + " for " + fmt(t.total) + ".");
+    render();
+  }
+  function tick() {
+    var t = S.timer;
+    if (!t) return;
+    if (t.status === "running" && Date.now() >= t.endAt) { finish(); return; }
+    if (t.status === "done") return;
+    var el = document.getElementById("time");
+    if (!el) return;
+    var rem = remaining(t);
+    el.textContent = clock(rem);
+    var p = document.getElementById("prog");
+    if (p) p.style.strokeDashoffset = (C * (1 - rem / t.total)).toFixed(1);
+  }
+  setInterval(tick, 250);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { tick(); wake(); } });
 
-  function renderCards() {
-    var list = state.cards.filter(inDeck);
-    var dl = decks().map(function (d) { return '<option value="' + esc(d) + '">'; }).join("");
-    var html = '<form id="addForm" autocomplete="off">' +
-      '<label for="fDeck">Deck</label><input id="fDeck" list="deckList" placeholder="e.g. Networks" required value="' + esc(ui.deck === "All" ? "" : ui.deck) + '">' +
-      '<datalist id="deckList">' + dl + "</datalist>" +
-      '<label for="fQ">Question</label><textarea id="fQ" required></textarea>' +
-      '<label for="fA">Answer</label><textarea id="fA" required></textarea>' +
-      '<div class="row"><button class="btn" type="submit">Add card</button></div></form>';
-    html += '<h2 class="section">' + list.length + (list.length === 1 ? " card" : " cards") + "</h2>";
-    html += list.slice().reverse().map(function (c) {
-      return '<div class="item"><div class="body"><div class="q">' + esc(c.q) + '</div><div class="a">' + esc(c.a) +
-        '</div><div class="meta">' + esc(c.deck) + " · box " + c.box + '</div></div>' +
-        '<button class="del" data-id="' + c.id + '" aria-label="Delete card">Delete</button></div>';
-    }).join("");
-    view.innerHTML = html;
-    document.getElementById("addForm").onsubmit = function (e) {
-      e.preventDefault();
-      var deck = document.getElementById("fDeck").value.trim();
-      var q = document.getElementById("fQ").value.trim();
-      var a = document.getElementById("fA").value.trim();
-      if (!deck || !q || !a) return;
-      state.cards.push(mk(deck, q, a));
-      save();
-      ui.current = null;
-      render();
-    };
-    Array.prototype.forEach.call(view.querySelectorAll(".del"), function (b) {
-      b.onclick = function () {
-        if (!confirm("Delete this card?")) return;
-        state.cards = state.cards.filter(function (c) { return c.id !== b.getAttribute("data-id"); });
-        save(); ui.current = null; render();
-      };
-    });
+  /* ---------- views ---------- */
+  function ring(color, offset, time, label) {
+    return '<div class="ringwrap"><svg viewBox="0 0 220 220"><circle class="track" cx="110" cy="110" r="' + R + '" fill="none" stroke-width="12"/>' +
+      '<circle id="prog" class="prog" cx="110" cy="110" r="' + R + '" fill="none" stroke-width="12" stroke-linecap="round" stroke="' + color +
+      '" style="stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + offset + '"/></svg>' +
+      '<div class="center"><div id="time">' + time + '</div><div id="rlabel">' + esc(label) + '</div></div></div>';
+  }
+  function todayLine() {
+    var d = totals()[key(new Date())];
+    return '<div class="today">Studied today: <b>' + (d ? fmt(d.total) : "0m") + "</b></div>";
   }
 
-  function renderMore() {
-    var counts = [0, 0, 0, 0, 0];
-    var now = Date.now(), dueN = 0;
-    state.cards.forEach(function (c) { counts[c.box - 1]++; if (c.due <= now) dueN++; });
-    var html = '<div class="status">' + state.cards.length + " cards in total, " + dueN + " due now</div>";
-    html += '<div class="boxes">' + counts.map(function (n, i) {
-      return '<div class="box"><b>' + n + "</b><span>Box " + (i + 1) + "</span></div>";
+  function renderTimer() {
+    var subs = active(), t = S.timer, h = "<h1>Study timer</h1>";
+    if (t && t.status !== "done") {
+      var s = subj(t.subjectId), rem = remaining(t);
+      h += '<div class="' + (t.status === "running" ? "running" : "") + '">' +
+        ring(s.color, (C * (1 - rem / t.total)).toFixed(1), clock(rem), s.name) + "</div>";
+      h += '<div class="row">' +
+        (t.status === "running" ? '<button class="btn" data-act="pause">Pause</button>' : '<button class="btn primary" data-act="resume">Resume</button>') +
+        '<button class="btn danger" data-act="stop">End session</button></div>';
+      h += '<p class="note" style="text-align:center">' + (t.status === "paused" ? "Paused" : "Alarm rings when the time is up") + "</p>";
+      view.innerHTML = h + todayLine();
+      return;
+    }
+    if (!subs.length || ui.addingSub) {
+      h += '<div class="card"><h2>' + (subs.length ? "New subject" : "What are you studying?") + '</h2><div class="row"><input id="subName" maxlength="30" placeholder="e.g. Computer Science" autocomplete="off">' +
+        '<button class="btn primary fit" data-act="addsub">Add</button></div>' +
+        (subs.length ? '<p class="note"><button class="x" data-act="cancelsub" style="padding:0">Cancel</button></p>' : '<p class="note">Add a subject first. You can add more at any time.</p>') + "</div>";
+      if (!subs.length) { view.innerHTML = h; return; }
+    }
+    if (!ui.subject || !subs.some(function (s) { return s.id === ui.subject; })) ui.subject = subs[0].id;
+    var cur = subj(ui.subject);
+    h += '<div class="chips">' + subs.map(function (s) {
+      return '<button class="chip' + (s.id === ui.subject ? " on" : "") + '" data-act="subject" data-id="' + s.id + '"><span class="dot" style="background:' + s.color + '"></span>' + esc(s.name) + "</button>";
+    }).join("") + '<button class="chip" data-act="newsub">+ New</button></div>';
+    h += ring(cur.color, 0, clock(ui.minutes * 60), cur.name);
+    h += '<div class="chips" style="justify-content:center">' + PRESETS.map(function (m) {
+      return '<button class="chip' + (m === ui.minutes ? " on" : "") + '" data-act="dur" data-min="' + m + '">' + m + " min</button>";
     }).join("") + "</div>";
-    html += '<p class="note">New and missed cards sit in box 1 and come back straight away. Each correct answer moves a card up a box, so it returns after 1, 3, 7, then 14 days. A miss sends it back to box 1.</p>';
-    html += '<h2 class="section">Backup</h2><p class="note">Your cards are stored only on this phone. Copy a backup to keep them safe, or paste one to restore.</p>' +
-      '<textarea id="bk" aria-label="Backup text"></textarea>' +
-      '<div class="row"><button class="btn ghost" id="copyBk">Copy backup</button><button class="btn ghost" id="restoreBk">Restore from text</button></div>' +
-      '<p class="note" id="bkMsg" role="status"></p>' +
-      '<div class="row"><button class="btn ghost" id="resetBk">Delete everything</button></div>';
-    view.innerHTML = html;
-    var bk = document.getElementById("bk"), msg = document.getElementById("bkMsg");
-    document.getElementById("copyBk").onclick = function () {
-      var text = JSON.stringify(state);
-      bk.value = text;
-      var done = function () { msg.textContent = "Backup copied. Paste it somewhere safe, such as a note to yourself."; };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () { bk.select(); msg.textContent = "Select the text above and copy it."; });
-      } else { bk.select(); msg.textContent = "Select the text above and copy it."; }
-    };
-    document.getElementById("restoreBk").onclick = function () {
-      try {
-        var p = JSON.parse(bk.value);
-        if (!p || !Array.isArray(p.cards)) throw new Error("bad");
-        if (!confirm("Replace all current cards with this backup?")) return;
-        state = { cards: p.cards.filter(function (c) { return c && c.q && c.a; }).map(function (c) {
-          return { id: c.id || uid(), deck: c.deck || "General", q: String(c.q), a: String(c.a), box: Math.min(5, Math.max(1, c.box | 0 || 1)), due: Number(c.due) || 0 };
-        }) };
-        save(); ui.current = null; render();
-      } catch (e) { msg.textContent = "That doesn't look like a backup. Paste the full text from Copy backup."; }
-    };
-    document.getElementById("resetBk").onclick = function () {
-      if (!confirm("Delete every card? This can't be undone.")) return;
-      state = { cards: [] }; save(); ui.current = null; render();
-    };
+    h += '<div class="row" style="max-width:240px;margin:6px auto 18px"><label class="muted" for="custom" style="flex:0 0 auto">Custom</label><input id="custom" type="number" inputmode="numeric" min="1" max="600" value="' + ui.minutes + '"><span class="muted fit">min</span></div>';
+    h += '<button class="btn primary big" data-act="start">Start studying</button>';
+    view.innerHTML = h + todayLine();
+  }
+
+  function range() {
+    if (ui.mode === "week") { var m = mondayOf(ui.anchor); return [m, addDays(m, 6)]; }
+    return [new Date(ui.anchor.getFullYear(), ui.anchor.getMonth(), 1), new Date(ui.anchor.getFullYear(), ui.anchor.getMonth() + 1, 0)];
+  }
+  function fixSel() {
+    var r = range(), t = new Date(), tk = key(t);
+    ui.sel = (tk >= key(r[0]) && tk <= key(r[1])) ? tk : key(r[0]);
+  }
+
+  function renderCal() {
+    var T = totals(), r = range(), h = "<h1>Study calendar</h1>";
+    h += '<div class="seg"><button class="' + (ui.mode === "week" ? "on" : "") + '" data-act="mode" data-m="week">Week</button><button class="' + (ui.mode === "month" ? "on" : "") + '" data-act="mode" data-m="month">Month</button></div>';
+    var title = ui.mode === "week" ? dlabel(r[0], { day: "numeric", month: "short" }) + " – " + dlabel(r[1], { day: "numeric", month: "short" }) : dlabel(r[0], { month: "long", year: "numeric" });
+    h += '<div class="nav"><button data-act="prev" aria-label="Previous">‹</button><div class="title">' + title + '</div><button data-act="next" aria-label="Next">›</button></div>';
+    var sum = 0, days = 0, k;
+    for (var d = new Date(r[0]); d <= r[1]; d = addDays(d, 1)) { k = key(d); if (T[k]) { sum += T[k].total; days++; } }
+    h += '<div class="total">Total <b>' + fmt(sum) + "</b> · " + days + (days === 1 ? " study day" : " study days") + "</div>";
+    h += '<div class="' + (ui.anim ? "anim" : "") + '">';
+    var tk = key(new Date());
+    if (ui.mode === "week") {
+      var max = 7200, i;
+      for (i = 0; i < 7; i++) { k = key(addDays(r[0], i)); if (T[k] && T[k].total > max) max = T[k].total; }
+      h += '<div class="bars">';
+      for (i = 0; i < 7; i++) {
+        var dd = addDays(r[0], i); k = key(dd); var day = T[k], tot = day ? day.total : 0;
+        var bh = tot ? Math.max(5, Math.round(tot / max * 128)) : 0;
+        var segs = "";
+        if (day) Object.keys(day.by).forEach(function (id) { segs += '<i style="height:' + (day.by[id] / tot * 100).toFixed(1) + "%;background:" + subj(id).color + '"></i>'; });
+        h += '<button class="bcol' + (k === ui.sel ? " sel" : "") + (k === tk ? " today" : "") + '" data-act="day" data-k="' + k + '"><div class="bplot"><div class="bval">' + (tot ? fmtShort(tot) : "") + '</div><div class="bar" style="height:' + bh + "px;animation-delay:" + (i * 40) + 'ms">' + segs + '</div></div><div class="blab">' + dlabel(dd, { weekday: "short" }).slice(0, 3) + "<b>" + dd.getDate() + "</b></div></button>";
+      }
+      h += "</div>";
+    } else {
+      h += '<div class="wd"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="mgrid">';
+      var off = (r[0].getDay() + 6) % 7, n;
+      for (n = 0; n < off; n++) h += '<div class="cell blank"></div>';
+      for (n = 1; n <= r[1].getDate(); n++) {
+        k = key(new Date(r[0].getFullYear(), r[0].getMonth(), n)); var tt = T[k] ? T[k].total : 0, mins = tt / 60;
+        var a = !tt ? 0 : mins < 30 ? 0.18 : mins < 60 ? 0.32 : mins < 120 ? 0.5 : mins < 240 ? 0.7 : 0.9;
+        h += '<button class="cell' + (k === tk ? " today" : "") + (k === ui.sel ? " sel" : "") + '" style="' + (tt ? "background:rgba(185,164,255," + a + ");" : "") + "animation-delay:" + (n * 8) + 'ms" data-act="day" data-k="' + k + '"><span>' + n + "</span><small>" + (tt ? fmtShort(tt) : "") + "</small></button>";
+      }
+      h += "</div>";
+    }
+    h += "</div>";
+    // day detail
+    var sd = parseKey(ui.sel), dayD = T[ui.sel], subs = active();
+    h += '<div class="card"><h2>' + dlabel(sd, { weekday: "long", day: "numeric", month: "long" }) + '</h2>';
+    if (dayD) {
+      h += '<p class="muted" style="margin:0 0 6px">Total <b style="color:var(--text)">' + fmt(dayD.total) + "</b></p>";
+      Object.keys(dayD.by).forEach(function (id) {
+        var s = subj(id);
+        h += '<div class="srow"><span class="dot" style="background:' + s.color + '"></span><span class="grow">' + esc(s.name) + "</span><b>" + fmt(dayD.by[id]) + "</b></div>";
+      });
+      h += '<h2 style="margin-top:16px;font-size:.9rem" class="muted">Sessions</h2>' + dayD.list.map(function (s) {
+        return '<div class="srow"><span class="dot" style="background:' + subj(s.subjectId).color + '"></span><span class="grow">' + esc(subj(s.subjectId).name) + "</span><span class=\"muted\">" + fmt(s.sec) + '</span><button class="x" data-act="delsession" data-id="' + s.id + '" aria-label="Delete session">✕</button></div>';
+      }).join("");
+    } else h += '<p class="muted" style="margin:0">No study time logged.</p>';
+    if (subs.length) {
+      h += '<h2 style="margin-top:16px;font-size:.9rem" class="muted">Add time manually</h2><div class="row"><select id="mSub">' + subs.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + "</option>"; }).join("") +
+        '</select><input id="mMin" type="number" inputmode="numeric" min="1" placeholder="min" style="max-width:84px"><button class="btn primary fit" data-act="addtime">Add</button></div>';
+    }
+    h += "</div>";
+    view.innerHTML = h;
+    ui.anim = false;
+  }
+
+  function sw(id, on) { return '<input type="checkbox" class="sw" data-set="' + id + '"' + (on ? " checked" : "") + ">"; }
+  function renderSettings() {
+    var subs = active(), h = "<h1>Settings</h1>";
+    h += '<div class="card" style="margin-top:0"><h2>Subjects</h2>' + (subs.length ? subs.map(function (s) {
+      return '<div class="srow"><span class="dot" style="background:' + s.color + '"></span><span class="grow">' + esc(s.name) + '</span><button class="x" data-act="rmsub" data-id="' + s.id + '">Remove</button></div>';
+    }).join("") : '<p class="muted" style="margin:0 0 8px">No subjects yet.</p>') +
+      '<div class="row" style="margin-top:12px"><input id="subName" maxlength="30" placeholder="New subject" autocomplete="off"><button class="btn primary fit" data-act="addsub">Add</button></div>' +
+      '<p class="note">Removing a subject keeps its past study time in the calendar.</p></div>';
+    var perm = "Notification" in window ? Notification.permission : "unsupported";
+    h += '<div class="card"><h2>Alarm</h2>' +
+      '<div class="set"><div>Alarm sound and vibration<small>Rings when a countdown ends</small></div>' + sw("sound", S.settings.sound) + "</div>" +
+      '<div class="set"><div>Keep screen on while timing<small>Helps the alarm fire on time</small></div>' + sw("wake", S.settings.wake) + "</div>" +
+      '<div class="set"><div>Notifications<small>' + (perm === "granted" ? "Allowed" : perm === "denied" ? "Blocked. Enable them in Chrome's site settings." : perm === "unsupported" ? "Not supported on this device" : "Not allowed yet") + "</small></div>" +
+      (perm === "default" ? '<button class="btn primary fit" data-act="notifperm">Allow</button>' : "") + "</div>" +
+      '<p class="note">For the most reliable alarm, keep the app open with the screen on. Phones can pause apps in the background, so a notification may arrive late if the app is closed.</p></div>';
+    h += '<div class="card"><h2>Backup</h2><p class="note" style="margin-top:0">Your data is stored only on this phone. Copy a backup to keep it safe or move it.</p>' +
+      '<textarea id="bk" aria-label="Backup text" style="margin-top:10px"></textarea>' +
+      '<div class="row" style="margin-top:10px"><button class="btn" data-act="copy">Copy backup</button><button class="btn" data-act="restore">Restore</button></div>' +
+      '<p class="note" id="bkMsg" role="status"></p></div>';
+    view.innerHTML = h;
+  }
+
+  function renderOverlay() {
+    var t = S.timer, h = "";
+    if (t && t.status === "done") {
+      h = '<div class="sheet"><div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>Time is up</h2><p>You studied ' + esc(subj(t.subjectId).name) + " for " + fmt(t.total) + '.</p><button class="btn primary big" data-act="dismiss">' + (alarmIv ? "Stop alarm" : "Done") + "</button></div>";
+    } else if (ui.stopAsk && t) {
+      var el = t.total - remaining(t);
+      h = '<div class="sheet"><h2>End this session early?</h2><p>You have studied ' + fmt(el) + ' so far.</p><div class="stack">' +
+        (el >= 60 ? '<button class="btn primary" data-act="saveearly">Save ' + fmt(el) + "</button>" : "") +
+        '<button class="btn danger" data-act="discard">Discard</button><button class="btn" data-act="keep">Keep going</button></div></div>';
+    }
+    overlay.innerHTML = h;
+    overlay.className = h ? "on" : "";
   }
 
   function render() {
-    renderDeckSel();
     Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
-      if (b.getAttribute("data-tab") === ui.tab) b.setAttribute("aria-current", "page");
-      else b.removeAttribute("aria-current");
+      if (b.getAttribute("data-tab") === ui.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
-    if (ui.tab === "study") renderStudy();
-    else if (ui.tab === "cards") renderCards();
-    else renderMore();
+    if (ui.tab === "timer") renderTimer(); else if (ui.tab === "calendar") renderCal(); else renderSettings();
+    renderOverlay();
   }
-  function setTab(t) { ui.tab = t; ui.current = null; render(); view.scrollTop = 0; }
+  function setTab(t) { ui.tab = t; ui.anim = true; ui.addingSub = false; render(); view.scrollTop = 0; view.style.animation = "none"; void view.offsetWidth; view.style.animation = ""; }
 
-  Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
-    b.onclick = function () { setTab(b.getAttribute("data-tab")); };
+  /* ---------- actions ---------- */
+  function addSubject() {
+    var inp = document.getElementById("subName");
+    var name = inp ? inp.value.trim() : "";
+    if (!name) { if (inp) inp.focus(); return; }
+    var ex = active().filter(function (s) { return s.name.toLowerCase() === name.toLowerCase(); })[0];
+    if (!ex) { ex = { id: uid(), name: name, color: COLORS[S.subjects.length % COLORS.length] }; S.subjects.push(ex); }
+    ui.subject = ex.id; ui.addingSub = false; save(); render();
+  }
+  function act(a, b) {
+    var d = b.dataset, i;
+    switch (a) {
+      case "subject": ui.subject = d.id; render(); break;
+      case "newsub": ui.addingSub = true; render(); var n = document.getElementById("subName"); if (n) n.focus(); break;
+      case "cancelsub": ui.addingSub = false; render(); break;
+      case "addsub": addSubject(); break;
+      case "dur": ui.minutes = +d.min; render(); break;
+      case "start": startTimer(); break;
+      case "pause": pauseTimer(); break;
+      case "resume": resumeTimer(); break;
+      case "stop": ui.stopAsk = true; renderOverlay(); break;
+      case "keep": ui.stopAsk = false; renderOverlay(); break;
+      case "saveearly": logSession(S.timer.subjectId, S.timer.total - remaining(S.timer)); S.timer = null; ui.stopAsk = false; clearTimeout(tm); unwake(); save(); render(); break;
+      case "discard": S.timer = null; ui.stopAsk = false; clearTimeout(tm); unwake(); save(); render(); break;
+      case "dismiss": stopAlarm(); S.timer = null; save(); render(); break;
+      case "mode": ui.mode = d.m; ui.anchor = new Date(); ui.sel = key(new Date()); ui.anim = true; render(); break;
+      case "prev": case "next":
+        i = a === "next" ? 1 : -1;
+        ui.anchor = ui.mode === "week" ? addDays(ui.anchor, 7 * i) : new Date(ui.anchor.getFullYear(), ui.anchor.getMonth() + i, 1);
+        fixSel(); ui.anim = true; render(); break;
+      case "day": ui.sel = d.k; render(); break;
+      case "addtime":
+        var m = Math.round(+document.getElementById("mMin").value);
+        if (m >= 1 && m <= 1440) { logSession(document.getElementById("mSub").value, m * 60, parseKey(ui.sel)); save(); render(); }
+        else document.getElementById("mMin").focus();
+        break;
+      case "delsession": S.sessions = S.sessions.filter(function (s) { return s.id !== d.id; }); save(); render(); break;
+      case "rmsub":
+        if (confirm("Remove this subject? Its past study time stays in the calendar.")) { subj(d.id).archived = true; save(); render(); }
+        break;
+      case "notifperm":
+        if ("Notification" in window) Notification.requestPermission().then(render, render);
+        break;
+      case "copy":
+        var bk = document.getElementById("bk"), msg = document.getElementById("bkMsg");
+        bk.value = JSON.stringify({ subjects: S.subjects, sessions: S.sessions });
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(bk.value).then(function () { msg.textContent = "Backup copied."; }, function () { bk.select(); msg.textContent = "Select the text and copy it."; });
+        else { bk.select(); msg.textContent = "Select the text and copy it."; }
+        break;
+      case "restore":
+        try {
+          var p = JSON.parse(document.getElementById("bk").value);
+          if (!p || !Array.isArray(p.subjects) || !Array.isArray(p.sessions)) throw new Error("bad");
+          if (!confirm("Replace your current data with this backup?")) break;
+          S.subjects = p.subjects; S.sessions = p.sessions; save(); render();
+        } catch (e) { document.getElementById("bkMsg").textContent = "That is not a valid backup. Paste the full text from Copy backup."; }
+        break;
+    }
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]");
+    if (b) { act(b.getAttribute("data-act"), b); return; }
+    var n = e.target.closest("nav button");
+    if (n) setTab(n.getAttribute("data-tab"));
   });
-  deckSel.onchange = function () { ui.deck = deckSel.value; ui.current = null; ui.studyAll = false; render(); };
+  document.addEventListener("change", function (e) {
+    var k = e.target.getAttribute && e.target.getAttribute("data-set");
+    if (!k) return;
+    S.settings[k] = e.target.checked; save();
+    if (k === "wake") { if (e.target.checked) wake(); else unwake(); }
+    if (k === "sound" && e.target.checked) unlockAudio();
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "custom") {
+      var v = Math.round(+e.target.value);
+      if (v >= 1 && v <= 600) {
+        ui.minutes = v;
+        var t = document.getElementById("time"); if (t) t.textContent = clock(v * 60);
+        Array.prototype.forEach.call(document.querySelectorAll("[data-act=dur]"), function (c) { c.classList.toggle("on", +c.dataset.min === v); });
+      }
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.id === "subName") addSubject();
+  });
 
   load();
   render();
-
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
-  }
+  if (S.timer && S.timer.status === "running") { schedule(); wake(); tick(); }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 })();
 </script>
 </body>
