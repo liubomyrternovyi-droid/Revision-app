@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My App</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#1a1a2e">
+</head>
+<body>
+  <h1>Hello, phone!</h1>
+  <button id="btn">Tap me</button>
+  <p id="count">0</p>
+
+  <script>
+    // Simple example: a counter that remembers its value
+    let n = Number(localStorage.getItem("n") || 0);
+    const out = document.getElementById("count");
+    out.textContent = n;
+    document.getElementById("btn").onclick = () => {
+      n++;
+      out.textContent = n;
+      localStorage.setItem("n", n);
+    };
+
+    // Register the service worker (makes it work offline)
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>
