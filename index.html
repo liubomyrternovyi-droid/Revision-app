@@ -1,33 +1,343 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My App</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <meta name="theme-color" content="#1a1a2e">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Revise</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1a1a2e">
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --surface: #25253f;
+    --line: #38385a;
+    --text: #ecebf7;
+    --muted: #9c9bbd;
+    --paper: #fbf9f3;
+    --paper-text: #22223a;
+    --accent: #8fa8ff;
+    --good: #6fdcae;
+    --bad: #ff8a8a;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--sans);
+    display: flex;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  header { padding: 14px 18px 8px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 1.25rem; margin: 0; font-weight: 700; letter-spacing: .2px; }
+  select, input, textarea, button { font: inherit; }
+  select, input, textarea {
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%;
+  }
+  header select { width: auto; max-width: 55%; }
+  textarea { resize: vertical; min-height: 84px; }
+  label { display: block; font-size: .85rem; color: var(--muted); margin: 14px 0 6px; }
+  main { flex: 1; overflow-y: auto; padding: 8px 18px 24px; }
+  nav {
+    display: flex; border-top: 1px solid var(--line); background: var(--ink);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  nav button {
+    flex: 1; background: none; border: 0; color: var(--muted);
+    padding: 14px 0; font-size: .95rem; border-top: 3px solid transparent;
+  }
+  nav button[aria-current="page"] { color: var(--text); border-top-color: var(--accent); font-weight: 600; }
+  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, .card:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+
+  .status { color: var(--muted); font-size: .9rem; margin: 6px 0 14px; }
+  .card {
+    background: var(--paper); color: var(--paper-text); border-radius: 18px;
+    min-height: 46vh; padding: 28px 24px; display: flex; flex-direction: column;
+    justify-content: center; align-items: center; text-align: center; cursor: pointer;
+    font-family: var(--serif); font-size: 1.3rem; line-height: 1.5;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .card small { font-family: var(--sans); font-size: .75rem; color: #77779a; margin-bottom: 14px; }
+  .card .hint { font-family: var(--sans); font-size: .8rem; color: #77779a; margin-top: 18px; }
+  .card.answer { background: #eef1ff; }
+  .row { display: flex; gap: 12px; margin-top: 14px; }
+  .btn {
+    flex: 1; border: 0; border-radius: 12px; padding: 15px; font-weight: 600; font-size: 1rem;
+    background: var(--accent); color: var(--ink);
+  }
+  .btn.good { background: var(--good); }
+  .btn.bad { background: var(--bad); }
+  .btn.ghost { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
+  .empty { text-align: center; padding: 48px 8px; }
+  .empty h2 { margin: 0 0 8px; }
+  .empty p { color: var(--muted); margin: 0 0 20px; }
+
+  .item { background: var(--surface); border-radius: 12px; padding: 12px 14px; margin-top: 10px; display: flex; gap: 10px; align-items: flex-start; }
+  .item .body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .item .q { font-weight: 600; }
+  .item .a { color: var(--muted); font-size: .9rem; margin-top: 4px; white-space: pre-wrap; }
+  .item .meta { color: var(--muted); font-size: .75rem; margin-top: 6px; }
+  .item .del { background: none; border: 0; color: var(--bad); padding: 6px; }
+  h2.section { font-size: 1rem; margin: 26px 0 0; }
+
+  .boxes { display: flex; gap: 8px; margin-top: 12px; }
+  .box { flex: 1; background: var(--surface); border-radius: 10px; padding: 10px 4px; text-align: center; }
+  .box b { display: block; font-size: 1.2rem; }
+  .box span { font-size: .72rem; color: var(--muted); }
+  .note { color: var(--muted); font-size: .85rem; line-height: 1.5; }
+  @media (prefers-reduced-motion: no-preference) {
+    .card { transition: background .15s; }
+  }
+</style>
 </head>
 <body>
-  <h1>Hello, phone!</h1>
-  <button id="btn">Tap me</button>
-  <p id="count">0</p>
+<header>
+  <h1>Revise</h1>
+  <select id="deckSel" aria-label="Choose deck"></select>
+</header>
+<main id="view"></main>
+<nav>
+  <button data-tab="study">Study</button>
+  <button data-tab="cards">Cards</button>
+  <button data-tab="more">Progress</button>
+</nav>
 
-  <script>
-    // Simple example: a counter that remembers its value
-    let n = Number(localStorage.getItem("n") || 0);
-    const out = document.getElementById("count");
-    out.textContent = n;
-    document.getElementById("btn").onclick = () => {
-      n++;
-      out.textContent = n;
-      localStorage.setItem("n", n);
-    };
+<script>
+(function () {
+  "use strict";
+  var KEY = "revise:v1";
+  var DAY = 86400000;
+  var INTERVALS = [0, 1, 3, 7, 14]; // days until next review, by Leitner box 1-5
+  var state = { cards: [] };
+  var ui = { tab: "study", deck: "All", flipped: false, current: null, studyAll: false };
 
-    // Register the service worker (makes it work offline)
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js");
+  var SEED = [
+    ["Hardware", "What is the difference between RAM and ROM?", "RAM is volatile, read/write memory that holds running programs and data. ROM is non-volatile and read-only, and typically holds the bootstrap that starts the computer."],
+    ["Hardware", "Describe the fetch stage of the fetch-decode-execute cycle.", "The address in the PC is copied to the MAR. The instruction at that address is loaded into the MDR, then copied to the CIR. The PC is incremented."],
+    ["Algorithms", "What is the time complexity of binary search, and what does it require?", "O(log n). The data must be sorted."],
+    ["Algorithms", "What is the difference between a stack and a queue?", "A stack is LIFO (last in, first out) with push and pop. A queue is FIFO (first in, first out) with enqueue and dequeue."],
+    ["Programming", "Compiler vs interpreter?", "A compiler translates the whole program to machine code before it runs, giving a standalone executable. An interpreter translates and runs it line by line, so no executable is produced and it is slower to run."],
+    ["Databases", "What is a primary key?", "A field (or set of fields) that uniquely identifies each record in a table. It cannot be null or duplicated."],
+    ["Databases", "What does a foreign key do?", "It is a field in one table that matches the primary key of another table, creating a link between them."]
+  ];
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function mk(deck, q, a) { return { id: uid(), deck: deck, q: q, a: a, box: 1, due: 0 }; }
+
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) {}
+    if (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.cards)) { state = parsed; return; }
+      } catch (e) {}
     }
-  </script>
+    state.cards = SEED.map(function (s) { return mk(s[0], s[1], s[2]); });
+    save();
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function decks() {
+    var set = {};
+    state.cards.forEach(function (c) { set[c.deck] = true; });
+    return Object.keys(set).sort();
+  }
+  function inDeck(c) { return ui.deck === "All" || c.deck === ui.deck; }
+  function dueCards() {
+    var now = Date.now();
+    return state.cards.filter(function (c) { return inDeck(c) && (ui.studyAll || c.due <= now); });
+  }
+  function pickNext() {
+    var d = dueCards();
+    if (!d.length) return null;
+    // Lowest box first so weak cards come back sooner; random within the box
+    var min = Math.min.apply(null, d.map(function (c) { return c.box; }));
+    var pool = d.filter(function (c) { return c.box === min; });
+    if (pool.length > 1 && ui.current) {
+      pool = pool.filter(function (c) { return c.id !== ui.current.id; });
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  var view = document.getElementById("view");
+  var deckSel = document.getElementById("deckSel");
+
+  function renderDeckSel() {
+    var all = ["All"].concat(decks());
+    if (all.indexOf(ui.deck) < 0) ui.deck = "All";
+    deckSel.innerHTML = all.map(function (d) {
+      return '<option value="' + esc(d) + '"' + (d === ui.deck ? " selected" : "") + ">" + esc(d === "All" ? "All decks" : d) + "</option>";
+    }).join("");
+  }
+
+  function renderStudy() {
+    var due = dueCards();
+    if (!ui.current || due.every(function (c) { return c.id !== ui.current.id; })) {
+      ui.current = pickNext();
+      ui.flipped = false;
+    }
+    var c = ui.current;
+    if (!c) {
+      var total = state.cards.filter(inDeck).length;
+      view.innerHTML = '<div class="empty"><h2>' + (total ? "Nothing due right now" : "No cards yet") + "</h2><p>" +
+        (total ? "Every card in this deck has been reviewed. Come back later, or go through them all again." : "Add your first card on the Cards tab.") +
+        "</p>" + (total ? '<button class="btn" id="again">Study all cards anyway</button>' : '<button class="btn" id="goAdd">Add a card</button>') + "</div>";
+      var a = document.getElementById("again");
+      if (a) a.onclick = function () { ui.studyAll = true; ui.current = null; render(); };
+      var g = document.getElementById("goAdd");
+      if (g) g.onclick = function () { setTab("cards"); };
+      return;
+    }
+    var left = due.length;
+    var html = '<div class="status">' + left + (left === 1 ? " card" : " cards") + (ui.studyAll ? " in this round" : " due") + "</div>";
+    html += '<div class="card' + (ui.flipped ? " answer" : "") + '" id="card" tabindex="0" role="button" aria-label="Flip card">' +
+      "<small>" + esc(c.deck) + (ui.flipped ? " · answer" : " · question") + "</small>" +
+      esc(ui.flipped ? c.a : c.q) +
+      (ui.flipped ? "" : '<span class="hint">Tap to reveal the answer</span>') + "</div>";
+    if (ui.flipped) {
+      html += '<div class="row"><button class="btn bad" id="miss">Missed it</button><button class="btn good" id="got">Got it</button></div>';
+    }
+    if (ui.studyAll) html += '<div class="row"><button class="btn ghost" id="stopAll">Back to due cards</button></div>';
+    view.innerHTML = html;
+    var cardEl = document.getElementById("card");
+    var flip = function () { ui.flipped = !ui.flipped; render(); };
+    cardEl.onclick = flip;
+    cardEl.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } };
+    if (ui.flipped) {
+      document.getElementById("got").onclick = function () { grade(true); };
+      document.getElementById("miss").onclick = function () { grade(false); };
+    }
+    var s = document.getElementById("stopAll");
+    if (s) s.onclick = function () { ui.studyAll = false; ui.current = null; render(); };
+  }
+
+  function grade(correct) {
+    var c = ui.current;
+    if (!c) return;
+    c.box = correct ? Math.min(5, c.box + 1) : 1;
+    c.due = Date.now() + INTERVALS[c.box - 1] * DAY;
+    save();
+    ui.flipped = false;
+    ui.current = null;
+    render();
+  }
+
+  function renderCards() {
+    var list = state.cards.filter(inDeck);
+    var dl = decks().map(function (d) { return '<option value="' + esc(d) + '">'; }).join("");
+    var html = '<form id="addForm" autocomplete="off">' +
+      '<label for="fDeck">Deck</label><input id="fDeck" list="deckList" placeholder="e.g. Networks" required value="' + esc(ui.deck === "All" ? "" : ui.deck) + '">' +
+      '<datalist id="deckList">' + dl + "</datalist>" +
+      '<label for="fQ">Question</label><textarea id="fQ" required></textarea>' +
+      '<label for="fA">Answer</label><textarea id="fA" required></textarea>' +
+      '<div class="row"><button class="btn" type="submit">Add card</button></div></form>';
+    html += '<h2 class="section">' + list.length + (list.length === 1 ? " card" : " cards") + "</h2>";
+    html += list.slice().reverse().map(function (c) {
+      return '<div class="item"><div class="body"><div class="q">' + esc(c.q) + '</div><div class="a">' + esc(c.a) +
+        '</div><div class="meta">' + esc(c.deck) + " · box " + c.box + '</div></div>' +
+        '<button class="del" data-id="' + c.id + '" aria-label="Delete card">Delete</button></div>';
+    }).join("");
+    view.innerHTML = html;
+    document.getElementById("addForm").onsubmit = function (e) {
+      e.preventDefault();
+      var deck = document.getElementById("fDeck").value.trim();
+      var q = document.getElementById("fQ").value.trim();
+      var a = document.getElementById("fA").value.trim();
+      if (!deck || !q || !a) return;
+      state.cards.push(mk(deck, q, a));
+      save();
+      ui.current = null;
+      render();
+    };
+    Array.prototype.forEach.call(view.querySelectorAll(".del"), function (b) {
+      b.onclick = function () {
+        if (!confirm("Delete this card?")) return;
+        state.cards = state.cards.filter(function (c) { return c.id !== b.getAttribute("data-id"); });
+        save(); ui.current = null; render();
+      };
+    });
+  }
+
+  function renderMore() {
+    var counts = [0, 0, 0, 0, 0];
+    var now = Date.now(), dueN = 0;
+    state.cards.forEach(function (c) { counts[c.box - 1]++; if (c.due <= now) dueN++; });
+    var html = '<div class="status">' + state.cards.length + " cards in total, " + dueN + " due now</div>";
+    html += '<div class="boxes">' + counts.map(function (n, i) {
+      return '<div class="box"><b>' + n + "</b><span>Box " + (i + 1) + "</span></div>";
+    }).join("") + "</div>";
+    html += '<p class="note">New and missed cards sit in box 1 and come back straight away. Each correct answer moves a card up a box, so it returns after 1, 3, 7, then 14 days. A miss sends it back to box 1.</p>';
+    html += '<h2 class="section">Backup</h2><p class="note">Your cards are stored only on this phone. Copy a backup to keep them safe, or paste one to restore.</p>' +
+      '<textarea id="bk" aria-label="Backup text"></textarea>' +
+      '<div class="row"><button class="btn ghost" id="copyBk">Copy backup</button><button class="btn ghost" id="restoreBk">Restore from text</button></div>' +
+      '<p class="note" id="bkMsg" role="status"></p>' +
+      '<div class="row"><button class="btn ghost" id="resetBk">Delete everything</button></div>';
+    view.innerHTML = html;
+    var bk = document.getElementById("bk"), msg = document.getElementById("bkMsg");
+    document.getElementById("copyBk").onclick = function () {
+      var text = JSON.stringify(state);
+      bk.value = text;
+      var done = function () { msg.textContent = "Backup copied. Paste it somewhere safe, such as a note to yourself."; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { bk.select(); msg.textContent = "Select the text above and copy it."; });
+      } else { bk.select(); msg.textContent = "Select the text above and copy it."; }
+    };
+    document.getElementById("restoreBk").onclick = function () {
+      try {
+        var p = JSON.parse(bk.value);
+        if (!p || !Array.isArray(p.cards)) throw new Error("bad");
+        if (!confirm("Replace all current cards with this backup?")) return;
+        state = { cards: p.cards.filter(function (c) { return c && c.q && c.a; }).map(function (c) {
+          return { id: c.id || uid(), deck: c.deck || "General", q: String(c.q), a: String(c.a), box: Math.min(5, Math.max(1, c.box | 0 || 1)), due: Number(c.due) || 0 };
+        }) };
+        save(); ui.current = null; render();
+      } catch (e) { msg.textContent = "That doesn't look like a backup. Paste the full text from Copy backup."; }
+    };
+    document.getElementById("resetBk").onclick = function () {
+      if (!confirm("Delete every card? This can't be undone.")) return;
+      state = { cards: [] }; save(); ui.current = null; render();
+    };
+  }
+
+  function render() {
+    renderDeckSel();
+    Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
+      if (b.getAttribute("data-tab") === ui.tab) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+    if (ui.tab === "study") renderStudy();
+    else if (ui.tab === "cards") renderCards();
+    else renderMore();
+  }
+  function setTab(t) { ui.tab = t; ui.current = null; render(); view.scrollTop = 0; }
+
+  Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
+    b.onclick = function () { setTab(b.getAttribute("data-tab")); };
+  });
+  deckSel.onchange = function () { ui.deck = deckSel.value; ui.current = null; ui.studyAll = false; render(); };
+
+  load();
+  render();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();
+</script>
 </body>
 </html>
