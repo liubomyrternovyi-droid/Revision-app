@@ -183,84 +183,6 @@
   var PRESETS = [15, 25, 45, 60, 90];
   var PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
   var PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  var PACKS = {
-    maths: { name: "Maths", notes: [
-      { id: "b-maths-quad", title: "Quadratics", body: [
-        "# Quadratics",
-        "- Standard form: ax\u00b2 + bx + c = 0",
-        "- Quadratic formula: x = (\u2212b \u00b1 \u221a(b\u00b2 \u2212 4ac)) / 2a",
-        "- Discriminant: \u0394 = b\u00b2 \u2212 4ac",
-        "  - \u0394 > 0: two distinct real roots",
-        "  - \u0394 = 0: one repeated root",
-        "  - \u0394 < 0: no real roots",
-        "- Completing the square: ax\u00b2 + bx + c = a(x + b/2a)\u00b2 + c \u2212 b\u00b2/4a",
-        "- The vertex of y = a(x + p)\u00b2 + q is (\u2212p, q)",
-        "- Sum of roots = \u2212b/a, product of roots = c/a"
-      ].join("\n") },
-      { id: "b-maths-logs", title: "Indices and logarithms", body: [
-        "# Laws of indices",
-        "- a\u1d50 \u00d7 a\u207f = a\u1d50\u207a\u207f and a\u1d50 \u00f7 a\u207f = a\u1d50\u207b\u207f",
-        "- (a\u1d50)\u207f = a\u1d50\u207f",
-        "- a\u2070 = 1 and a\u207b\u207f = 1/a\u207f",
-        "- a^(1/n) is the nth root of a, and a^(m/n) = (nth root of a)\u1d50",
-        "# Laws of logarithms",
-        "- log\u2090 x = y means a\u02b8 = x",
-        "- log x + log y = log(xy)",
-        "- log x \u2212 log y = log(x/y)",
-        "- n log x = log(x\u207f)",
-        "- log\u2090 a = 1 and log\u2090 1 = 0",
-        "- Change of base: log\u2090 x = log_b x / log_b a",
-        "- To solve a\u02e3 = b, take logs: x = log b / log a"
-      ].join("\n") },
-      { id: "b-maths-diff", title: "Differentiation", body: [
-        "# Standard derivatives",
-        "- d/dx (x\u207f) = nx\u207f\u207b\u00b9",
-        "- d/dx (e\u1d4f\u02e3) = ke\u1d4f\u02e3 and d/dx (ln x) = 1/x",
-        "- d/dx (sin x) = cos x and d/dx (cos x) = \u2212sin x",
-        "- d/dx (tan x) = sec\u00b2 x",
-        "# Rules",
-        "- Chain rule: dy/dx = dy/du \u00d7 du/dx",
-        "- Product rule: d(uv)/dx = u(dv/dx) + v(du/dx)",
-        "- Quotient rule: d(u/v)/dx = (v(du/dx) \u2212 u(dv/dx)) / v\u00b2",
-        "# Applications",
-        "- Gradient of the tangent at a point = dy/dx at that point",
-        "- Gradient of the normal = \u22121 / (gradient of the tangent)",
-        "- Stationary points: dy/dx = 0",
-        "  - d\u00b2y/dx\u00b2 > 0: minimum",
-        "  - d\u00b2y/dx\u00b2 < 0: maximum",
-        "  - d\u00b2y/dx\u00b2 = 0: inconclusive, check the sign of dy/dx either side"
-      ].join("\n") },
-      { id: "b-maths-int", title: "Integration", body: [
-        "# Standard integrals",
-        "- \u222b x\u207f dx = x\u207f\u207a\u00b9/(n+1) + c, for n \u2260 \u22121",
-        "- \u222b 1/x dx = ln|x| + c",
-        "- \u222b e\u1d4f\u02e3 dx = e\u1d4f\u02e3/k + c",
-        "- \u222b cos x dx = sin x + c",
-        "- \u222b sin x dx = \u2212cos x + c",
-        "# Definite integrals and area",
-        "- \u222b from a to b of f(x) dx = F(b) \u2212 F(a)",
-        "- Area under a curve above the x-axis = the definite integral",
-        "- Regions below the x-axis give negative values, so find each region separately and use the positive size",
-        "- Always add + c to an indefinite integral"
-      ].join("\n") },
-      { id: "b-maths-trig", title: "Trigonometry", body: [
-        "# Identities",
-        "- tan \u03b8 = sin \u03b8 / cos \u03b8",
-        "- sin\u00b2 \u03b8 + cos\u00b2 \u03b8 = 1",
-        "# Exact values",
-        "- sin 30\u00b0 = 1/2, sin 45\u00b0 = \u221a2/2, sin 60\u00b0 = \u221a3/2",
-        "- cos 30\u00b0 = \u221a3/2, cos 45\u00b0 = \u221a2/2, cos 60\u00b0 = 1/2",
-        "- tan 30\u00b0 = 1/\u221a3, tan 45\u00b0 = 1, tan 60\u00b0 = \u221a3",
-        "# Triangles",
-        "- Sine rule: a/sin A = b/sin B = c/sin C",
-        "- Cosine rule: a\u00b2 = b\u00b2 + c\u00b2 \u2212 2bc cos A",
-        "- Area = \u00bd ab sin C",
-        "# Radians",
-        "- 180\u00b0 = \u03c0 radians",
-        "- Arc length s = r\u03b8 and sector area = \u00bd r\u00b2\u03b8 (\u03b8 in radians)"
-      ].join("\n") }
-    ] }
-  };
   var R = 96, C = 2 * Math.PI * R;
   var S = { subjects: [], sessions: [], materials: [], timer: null, settings: { sound: true, wake: true } };
   var today = new Date();
@@ -383,19 +305,10 @@
 
   /* ---------- materials: storage ---------- */
   function matsFor(subjectId) {
-    var sb = subj(subjectId), out = [];
-    if (sb.pack && PACKS[sb.pack]) PACKS[sb.pack].notes.forEach(function (n) { out.push({ id: n.id, title: n.title, kind: "note", body: n.body, builtin: true }); });
-    S.materials.forEach(function (m) { if (m.subjectId === subjectId) out.push(m); });
-    return out;
+    return S.materials.filter(function (m) { return m.subjectId === subjectId; });
   }
   function getMat(id) {
-    var m = S.materials.filter(function (x) { return x.id === id; })[0];
-    if (m) return m;
-    for (var k in PACKS) {
-      var n = PACKS[k].notes.filter(function (x) { return x.id === id; })[0];
-      if (n) return { id: n.id, title: n.title, kind: "note", body: n.body, builtin: true };
-    }
-    return null;
+    return S.materials.filter(function (x) { return x.id === id; })[0] || null;
   }
   var dbp = null;
   function db() {
@@ -674,20 +587,14 @@
       var list = matsFor(ui.matSubject);
       h += '<div class="card" style="margin-top:8px"><h2>' + esc(subj(ui.matSubject).name) + "</h2>";
       h += list.length ? list.map(function (m) {
-        return '<div class="mrow"><button class="open" data-act="openmat" data-id="' + m.id + '"><b>' + esc(m.title) + (m.builtin ? '<span class="tag">Starter</span>' : "") + "</b><small>" + kindLabel(m) + "</small></button>" +
-          (m.builtin ? "" : (m.kind === "note" ? '<button class="x" data-act="editnote" data-id="' + m.id + '">Edit</button>' : "") + '<button class="x" data-act="delmat" data-id="' + m.id + '" aria-label="Delete material">\u2715</button>') + "</div>";
+        return '<div class="mrow"><button class="open" data-act="openmat" data-id="' + m.id + '"><b>' + esc(m.title) + "" + "</b><small>" + kindLabel(m) + "</small></button>" +
+          (m.kind === "note" ? '<button class="x" data-act="editnote" data-id="' + m.id + '">Edit</button>' : "") + '<button class="x" data-act="delmat" data-id="' + m.id + '" aria-label="Delete material">\u2715</button>' + "</div>";
       }).join("") : '<p class="muted" style="margin:0 0 4px">Nothing here yet. Upload a file or write a note.</p>';
       h += '<div class="row" style="margin-top:14px"><button class="btn" data-act="upload">Upload file</button><button class="btn" data-act="newnote">Write a note</button></div>' +
         '<input type="file" id="fileIn" class="hid" multiple accept="application/pdf,image/*,.pdf,.txt,.md,text/plain">' +
         (ui.matMsg ? '<p class="note" role="status">' + esc(ui.matMsg) + "</p>" : "") +
         '<p class="note">Uploaded files stay on this phone. Use PDFs, photos of your notes, or text files.</p></div>';
-    } else h += '<p class="muted">Add a subject on the Timer tab, or start from a suggested one below.</p>';
-    var packs = Object.keys(PACKS).filter(function (k) { return !S.subjects.some(function (s) { return s.pack === k && !s.archived; }); });
-    if (packs.length) {
-      h += '<div class="card"><h2>Suggested subjects</h2>' + packs.map(function (k) {
-        return '<div class="srow"><div class="grow"><b>' + esc(PACKS[k].name) + '</b><div class="muted" style="font-size:.85rem">' + PACKS[k].notes.length + ' starter notes</div></div><button class="btn primary fit" data-act="addpack" data-k="' + k + '">Add</button></div>';
-      }).join("") + '<p class="note">Starter notes are a quick reference. You can add your own files to the same subject.</p></div>';
-    }
+    } else h += '<p class="muted">Add a subject on the Timer tab to attach study materials to it.</p>';
     view.innerHTML = h;
   }
 
@@ -770,11 +677,6 @@
       case "openmat": openReader(d.id); break;
       case "rclose": closeReader(); break;
       case "upload": document.getElementById("fileIn").click(); break;
-      case "addpack":
-        var pk = d.k, ex2 = active().filter(function (s) { return s.name.toLowerCase() === PACKS[pk].name.toLowerCase(); })[0];
-        if (ex2) ex2.pack = pk;
-        else { ex2 = { id: uid(), name: PACKS[pk].name, color: COLORS[S.subjects.length % COLORS.length], pack: pk }; S.subjects.push(ex2); }
-        ui.matSubject = ex2.id; ui.subject = ex2.id; save(); render(); break;
       case "delmat":
         if (!confirm("Delete this material from your phone?")) break;
         S.materials = S.materials.filter(function (x) { return x.id !== d.id; });
