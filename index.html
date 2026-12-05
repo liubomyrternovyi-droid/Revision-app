@@ -138,7 +138,21 @@
   .rbar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .rbar .rtitle { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rbar .rmini { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; }
-  .rbar button { border: 0; background: var(--surface2); border-radius: 10px; width: 38px; height: 38px; font-size: 1rem; }
+  .rbar button { border: 0; background: var(--surface2); border-radius: 10px; min-width: 38px; height: 38px; padding: 0 8px; font-size: .95rem; font-weight: 700; flex: none; }
+  .rbar button.act { background: var(--accent); color: #1a1a2e; }
+  .rtools { display: none; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .rtools.on { display: block; }
+  .trow { display: flex; align-items: center; gap: 6px; padding: 8px 10px; overflow-x: auto; }
+  .tb { flex: none; border: 1px solid var(--line); background: var(--surface2); border-radius: 10px; min-width: 40px; height: 38px; padding: 0 10px; font-size: .85rem; }
+  .tb.on { background: var(--accent); color: #1a1a2e; border-color: var(--accent); }
+  .tb:disabled { opacity: .35; }
+  .tb.col { width: 30px; min-width: 30px; height: 30px; border-radius: 50%; padding: 0; border: 2px solid transparent; }
+  .tb.col.on { border-color: var(--text); }
+  .thint { color: var(--muted); font-size: .75rem; padding: 0 12px 8px; line-height: 1.4; }
+  .pgs { width: max-content; margin: 0 auto; }
+  .pg { position: relative; }
+  .ink { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .rbody.draw .ink { pointer-events: auto; touch-action: none; }
   .rbody { flex: 1; overflow: auto; padding: 14px 12px calc(20px + env(safe-area-inset-bottom, 0px)); }
   .rbody img { max-width: 100%; border-radius: 10px; display: block; margin: 0 auto; }
   .pg { background: #fff; border-radius: 6px; margin: 0 auto 12px; overflow: hidden; }
@@ -184,7 +198,7 @@
   var PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
   var PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   var R = 96, C = 2 * Math.PI * R;
-  var S = { subjects: [], sessions: [], materials: [], timer: null, settings: { sound: true, wake: true } };
+  var S = { subjects: [], sessions: [], materials: [], timer: null, settings: { sound: true, wake: true, fs: true, input: "finger" } };
   var today = new Date();
   var ui = { tab: "timer", subject: null, minutes: 25, addingSub: false, mode: "week", anchor: today, sel: key(today), anim: true, stopAsk: false, material: null, matSubject: null, matMsg: "", noteEdit: null };
   var view = document.getElementById("view");
@@ -208,7 +222,7 @@
       var p = JSON.parse(localStorage.getItem(KEY));
       if (p && Array.isArray(p.subjects) && Array.isArray(p.sessions)) {
         S.subjects = p.subjects; S.sessions = p.sessions; S.timer = p.timer || null; S.materials = Array.isArray(p.materials) ? p.materials : [];
-        S.settings = Object.assign({ sound: true, wake: true }, p.settings || {});
+        S.settings = Object.assign({ sound: true, wake: true, fs: true, input: "finger" }, p.settings || {});
       }
     } catch (e) {}
   }
@@ -293,6 +307,13 @@
     if (t.status === "done") return;
     var mini = document.getElementById("mini");
     if (mini) mini.textContent = clock(remaining(t));
+    var rp = document.getElementById("rpause");
+    if (rp) {
+      var run = t.status === "running";
+      rp.textContent = run ? "\u275a\u275a" : "\u25b6";
+      rp.setAttribute("data-act", run ? "pause" : "resume");
+      rp.setAttribute("aria-label", run ? "Pause" : "Resume");
+    }
     var el = document.getElementById("time");
     if (!el) return;
     var rem = remaining(t);
@@ -313,25 +334,32 @@
   var dbp = null;
   function db() {
     if (!dbp) dbp = new Promise(function (res, rej) {
-      var r = indexedDB.open("studytime", 1);
-      r.onupgradeneeded = function () { r.result.createObjectStore("files"); };
+      var r = indexedDB.open("studytime", 2);
+      r.onupgradeneeded = function () {
+        var d = r.result;
+        if (!d.objectStoreNames.contains("files")) d.createObjectStore("files");
+        if (!d.objectStoreNames.contains("ink")) d.createObjectStore("ink");
+      };
       r.onsuccess = function () { res(r.result); };
       r.onerror = function () { rej(r.error); };
     });
     return dbp;
   }
-  function idb(mode, fn) {
+  function idb(store, mode, fn) {
     return db().then(function (d) {
       return new Promise(function (res, rej) {
-        var tx = d.transaction("files", mode), rq = fn(tx.objectStore("files"));
+        var tx = d.transaction(store, mode), rq = fn(tx.objectStore(store));
         tx.oncomplete = function () { res(rq && rq.result); };
         tx.onerror = tx.onabort = function () { rej(tx.error); };
       });
     });
   }
-  function putFile(id, blob) { return idb("readwrite", function (st) { return st.put(blob, id); }); }
-  function getFile(id) { return idb("readonly", function (st) { return st.get(id); }); }
-  function delFile(id) { return idb("readwrite", function (st) { return st.delete(id); }); }
+  function putFile(id, blob) { return idb("files", "readwrite", function (st) { return st.put(blob, id); }); }
+  function getFile(id) { return idb("files", "readonly", function (st) { return st.get(id); }); }
+  function delFile(id) { return idb("files", "readwrite", function (st) { return st.delete(id); }); }
+  function putInk(id, v) { return idb("ink", "readwrite", function (st) { return st.put(v, id); }); }
+  function getInk(id) { return idb("ink", "readonly", function (st) { return st.get(id); }); }
+  function delInk(id) { return idb("ink", "readwrite", function (st) { return st.delete(id); }); }
 
   function addFile(f, sid) {
     var name = f.name.replace(/\.[^.]+$/, ""), type = f.type || "", low = f.name.toLowerCase(), id = uid();
@@ -358,8 +386,14 @@
   }
 
   /* ---------- materials: reader ---------- */
-  var reading = { id: null, urls: [], obs: null, doc: null, token: 0 };
+  var PEN_W = [0.0022, 0.0042, 0.008], HL_W = [0.012, 0.02, 0.032];
+  var reading = { id: null, kind: null, urls: [], obs: null, doc: null, token: 0, w: 0, base: 0, aspect: 1.41 };
+  var ink = { draw: false, tool: "pen", color: "#1971c2", size: 1, pages: {}, undo: [], redo: [], zoom: 1, saveT: null, cur: null, ptrs: {}, raf: 0, dirty: 0, cvs: {} };
+
+  function saveInk() { if (reading.kind === "pdf" && reading.id) putInk(reading.id, { v: 1, pages: ink.pages }).catch(function () {}); }
+  function queueInk() { clearTimeout(ink.saveT); ink.saveT = setTimeout(function () { ink.saveT = null; saveInk(); }, 500); }
   function cleanReader() {
+    if (ink.saveT) { clearTimeout(ink.saveT); ink.saveT = null; saveInk(); }
     reading.token++;
     reading.urls.forEach(function (u) { URL.revokeObjectURL(u); });
     reading.urls = [];
@@ -367,11 +401,17 @@
     reading.obs = null;
     if (reading.doc) { try { reading.doc.destroy(); } catch (e) {} }
     reading.doc = null;
+    ink.cur = null; ink.ptrs = {}; ink.cvs = {};
   }
   function closeReader() {
-    cleanReader(); reading.id = null;
+    cleanReader(); reading.id = null; reading.kind = null; ink.draw = false;
     var r = document.getElementById("reader");
     r.className = ""; r.innerHTML = "";
+    if (document.fullscreenElement && document.exitFullscreen) { var xp = document.exitFullscreen(); if (xp && xp.catch) xp.catch(function () {}); }
+  }
+  function requestFs() {
+    if (!S.settings.fs || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+    try { var fp = document.documentElement.requestFullscreen({ navigationUI: "hide" }); if (fp && fp.catch) fp.catch(function () {}); } catch (e) {}
   }
   function noteHtml(body) {
     return '<div class="doc">' + body.split("\n").map(function (ln) {
@@ -394,50 +434,265 @@
   }
   function pdfFallback(blob, body) {
     var u = URL.createObjectURL(blob); reading.urls.push(u);
-    body.innerHTML = '<p class="muted" style="text-align:center">The built-in PDF viewer could not load. It needs an internet connection the first time.</p>' +
+    body.innerHTML = '<p class="muted" style="text-align:center">The built-in PDF viewer could not load. It needs an internet connection the first time. Drawing is only available in the built-in viewer.</p>' +
       '<a class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="' + u + '" target="_blank" rel="noopener">Open PDF in another app</a>';
   }
-  function showPdf(blob, body, tk) {
-    loadPdfJs().then(function (lib) {
-      return blob.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf }).promise; });
-    }).then(function (doc) {
-      if (tk !== reading.token) { doc.destroy(); return; }
-      reading.doc = doc; body.innerHTML = "";
-      var w = Math.min(body.clientWidth - 24, 900), dpr = Math.min(window.devicePixelRatio || 1, 2);
-      var obs = new IntersectionObserver(function (ents) {
-        ents.forEach(function (en) {
-          if (!en.isIntersecting) return;
-          var el = en.target; obs.unobserve(el);
-          doc.getPage(+el.getAttribute("data-n")).then(function (p) {
-            if (tk !== reading.token) return;
-            var sc = w / p.getViewport({ scale: 1 }).width, vp = p.getViewport({ scale: sc * dpr });
-            var cv = document.createElement("canvas");
-            cv.width = vp.width; cv.height = vp.height;
-            cv.style.width = w + "px"; cv.style.height = (vp.height / dpr) + "px";
-            el.style.height = ""; el.appendChild(cv);
-            p.render({ canvasContext: cv.getContext("2d"), viewport: vp });
-          });
-        });
-      }, { root: body, rootMargin: "600px 0px" });
-      reading.obs = obs;
-      for (var i = 1; i <= doc.numPages; i++) {
-        var d = document.createElement("div");
-        d.className = "pg"; d.setAttribute("data-n", i);
-        d.style.width = w + "px"; d.style.height = Math.round(w * 1.41) + "px";
-        body.appendChild(d); obs.observe(d);
+
+  /* drawing */
+  function paintStroke(ctx, st, W) {
+    var p = st.p;
+    if (p.length < 2) return;
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.strokeStyle = st.c; ctx.lineWidth = st.w * W; ctx.globalAlpha = st.t === "hl" ? 0.35 : 1;
+    ctx.beginPath(); ctx.moveTo(p[0] * W, p[1] * W);
+    if (p.length === 2) ctx.lineTo(p[0] * W + 0.1, p[1] * W);
+    for (var i = 2; i < p.length - 2; i += 2) {
+      ctx.quadraticCurveTo(p[i] * W, p[i + 1] * W, (p[i] + p[i + 2]) / 2 * W, (p[i + 1] + p[i + 3]) / 2 * W);
+    }
+    if (p.length > 2) ctx.lineTo(p[p.length - 2] * W, p[p.length - 1] * W);
+    ctx.stroke(); ctx.restore();
+  }
+  function redrawPage(n) {
+    var c = ink.cvs[n];
+    if (!c) return;
+    c.ctx.clearRect(0, 0, c.cv.width, c.cv.height);
+    (ink.pages[n] || []).forEach(function (st) { paintStroke(c.ctx, st, c.cv.width); });
+    if (ink.cur && ink.cur.page === +n && ink.cur.st) paintStroke(c.ctx, ink.cur.st, c.cv.width);
+  }
+  function redrawSoon(n) {
+    ink.dirty = n;
+    if (ink.raf) return;
+    ink.raf = requestAnimationFrame(function () { ink.raf = 0; redrawPage(ink.dirty); });
+  }
+  function pageStrokes(n) { return ink.pages[n] || (ink.pages[n] = []); }
+  function pushUndo(a) { ink.undo.push(a); if (ink.undo.length > 100) ink.undo.shift(); ink.redo = []; }
+  function applyAct(a, reverse) {
+    var list = pageStrokes(a.page), add = (a.k === "add") !== reverse, sts = a.k === "add" ? [a.st] : a.sts;
+    if (add) sts.forEach(function (x) { if (list.indexOf(x) < 0) list.push(x); });
+    else ink.pages[a.page] = list.filter(function (x) { return sts.indexOf(x) < 0; });
+    redrawPage(a.page); queueInk();
+  }
+  function undoInk() { var a = ink.undo.pop(); if (!a) return; applyAct(a, true); ink.redo.push(a); updateInkBtns(); }
+  function redoInk() { var a = ink.redo.pop(); if (!a) return; applyAct(a, false); ink.undo.push(a); updateInkBtns(); }
+  function eraseAt(x, y) {
+    var c = ink.cur, list = ink.pages[c.page] || [], R = 0.025, keep = [];
+    list.forEach(function (st) {
+      var p = st.p, hit = false, i, dx, dy;
+      for (i = 0; i < p.length && !hit; i += 2) {
+        dx = p[i] - x; dy = p[i + 1] - y;
+        if (dx * dx + dy * dy < R * R) hit = true;
+        else if (i >= 2) { dx = (p[i] + p[i - 2]) / 2 - x; dy = (p[i + 1] + p[i - 1]) / 2 - y; if (dx * dx + dy * dy < R * R) hit = true; }
       }
+      if (hit) c.removed.push(st); else keep.push(st);
+    });
+    if (keep.length !== list.length) ink.pages[c.page] = keep;
+  }
+  function beginStroke(e, cv, n) {
+    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.width;
+    var erase = ink.tool === "eraser" || (e.buttons & 32) === 32;
+    ink.cur = { id: e.pointerId, type: e.pointerType, page: n, erase: erase, removed: [], st: null };
+    if (erase) { eraseAt(x, y); redrawSoon(n); return; }
+    var hl = ink.tool === "hl";
+    ink.cur.st = { t: hl ? "hl" : "pen", c: ink.color, w: (hl ? HL_W : PEN_W)[ink.size], p: [x, y] };
+    redrawSoon(n);
+  }
+  function moveStroke(e, cv) {
+    var c = ink.cur, r = cv.getBoundingClientRect();
+    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    if (!evs.length) evs = [e];
+    evs.forEach(function (ev) {
+      var x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.width;
+      if (c.erase) eraseAt(x, y);
+      else { var p = c.st.p; if (Math.abs(x - p[p.length - 2]) + Math.abs(y - p[p.length - 1]) > 0.0008) p.push(x, y); }
+    });
+    redrawSoon(c.page);
+  }
+  function endStroke(cancel) {
+    var c = ink.cur; ink.cur = null;
+    if (!c) return;
+    if (c.erase) { if (c.removed.length) pushUndo({ k: "erase", page: c.page, sts: c.removed }); }
+    else if (!cancel && c.st) { pageStrokes(c.page).push(c.st); pushUndo({ k: "add", page: c.page, st: c.st }); }
+    redrawPage(c.page); queueInk(); updateInkBtns();
+  }
+  function abortStroke() {
+    var c = ink.cur; ink.cur = null;
+    if (!c) return;
+    if (c.erase && c.removed.length) ink.pages[c.page] = (ink.pages[c.page] || []).concat(c.removed);
+    redrawPage(c.page);
+  }
+  function touchCount() { var n = 0; for (var k in ink.ptrs) if (ink.ptrs[k].type === "touch") n++; return n; }
+  function attachInk(cv, n) {
+    cv.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    cv.addEventListener("pointerdown", function (e) {
+      if (!ink.draw) return;
+      e.preventDefault();
+      try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+      ink.ptrs[e.pointerId] = { type: e.pointerType, x: e.clientX, y: e.clientY };
+      if (e.pointerType === "touch") {
+        // Stylus mode: fingers only scroll. Finger mode: one finger draws, a second finger turns it into scrolling.
+        if (S.settings.input !== "finger" || touchCount() > 1) {
+          if (ink.cur && ink.cur.type === "touch") abortStroke();
+          return;
+        }
+      }
+      beginStroke(e, cv, n);
+    });
+    cv.addEventListener("pointermove", function (e) {
+      var pt = ink.ptrs[e.pointerId];
+      if (!pt || !ink.draw) return;
+      var dx = e.clientX - pt.x, dy = e.clientY - pt.y;
+      pt.x = e.clientX; pt.y = e.clientY;
+      if (ink.cur && ink.cur.id === e.pointerId) { moveStroke(e, cv); return; }
+      if (e.pointerType === "touch" && !(ink.cur && ink.cur.type !== "touch")) {
+        var body = document.getElementById("rbody"), k = touchCount() > 1 ? 0.5 : 1;
+        body.scrollLeft -= dx * k; body.scrollTop -= dy * k;
+      }
+    });
+    function up(e) {
+      delete ink.ptrs[e.pointerId];
+      if (ink.cur && ink.cur.id === e.pointerId) endStroke(e.type === "pointercancel");
+    }
+    cv.addEventListener("pointerup", up);
+    cv.addEventListener("pointercancel", up);
+  }
+  function toolsHtml() {
+    var cols = ["#1c1c28", "#e03131", "#1971c2", "#2f9e44", "#fcc419"];
+    return '<div class="rtools" id="rtools"><div class="trow">' +
+      '<button class="tb" id="tinput" data-act="inputmode"></button>' +
+      '<button class="tb" data-act="tool" data-tool="pen">Pen</button><button class="tb" data-act="tool" data-tool="hl">Marker</button><button class="tb" data-act="tool" data-tool="eraser">Erase</button>' +
+      cols.map(function (c) { return '<button class="tb col" data-act="color" data-c="' + c + '" style="background:' + c + '" aria-label="Colour ' + c + '"></button>'; }).join("") +
+      '<button class="tb" id="tsize" data-act="size"></button>' +
+      '<button class="tb" id="tundo" data-act="undo" aria-label="Undo">\u21b6</button><button class="tb" id="tredo" data-act="redo" aria-label="Redo">\u21b7</button>' +
+      '<button class="tb" data-act="clearink">Clear all</button>' +
+      '<button class="tb" data-act="zoom" data-d="-1" aria-label="Zoom out">\u2212</button><button class="tb" data-act="zoom" data-d="1" aria-label="Zoom in">+</button>' +
+      '</div><div class="thint" id="thint"></div></div>';
+  }
+  function updateInkBtns() {
+    var tl = document.getElementById("rtools");
+    if (!tl) return;
+    Array.prototype.forEach.call(tl.querySelectorAll("[data-tool]"), function (b) { b.classList.toggle("on", b.getAttribute("data-tool") === ink.tool); });
+    Array.prototype.forEach.call(tl.querySelectorAll("[data-c]"), function (b) { b.classList.toggle("on", b.getAttribute("data-c") === ink.color && ink.tool !== "eraser"); });
+    document.getElementById("tsize").textContent = ["Thin", "Medium", "Thick"][ink.size];
+    document.getElementById("tundo").disabled = !ink.undo.length;
+    document.getElementById("tredo").disabled = !ink.redo.length;
+    var fin = S.settings.input === "finger";
+    document.getElementById("tinput").textContent = fin ? "Finger" : "Stylus";
+    document.getElementById("thint").textContent = fin ? "Finger mode: one finger draws, two fingers scroll the page." : "Stylus mode: the pen draws and your finger scrolls, so a resting palm leaves no marks.";
+  }
+  function setDraw(on) {
+    ink.draw = on;
+    var b = document.getElementById("rbody"), tl = document.getElementById("rtools"), d = document.getElementById("rdraw");
+    if (b) b.classList.toggle("draw", on);
+    if (tl) tl.className = "rtools" + (on ? " on" : "");
+    if (d) d.classList.toggle("act", on);
+    if (!on && ink.cur) abortStroke();
+    updateInkBtns();
+  }
+
+  /* PDF pages */
+  function unloadPageEl(el) {
+    el._gen = (el._gen || 0) + 1;
+    if (el._task) { try { el._task.cancel(); } catch (e) {} el._task = null; }
+    if (!el._cv) return;
+    el.style.height = el.offsetHeight + "px";
+    el.innerHTML = "";
+    el._cv = el._ic = null; el._done = false;
+    delete ink.cvs[el.getAttribute("data-n")];
+  }
+  function renderPageEl(el, tk) {
+    if (el._cv) return;
+    var n = +el.getAttribute("data-n"), w = reading.w, g = el._gen = (el._gen || 0) + 1;
+    el._cv = true;
+    reading.doc.getPage(n).then(function (p) {
+      if (tk !== reading.token || el._gen !== g || !el.isConnected) { if (el._gen === g) el._cv = null; return; }
+      var dpr = Math.min(window.devicePixelRatio || 1, Math.max(1, 1800 / w));
+      var sc = w / p.getViewport({ scale: 1 }).width, vp = p.getViewport({ scale: sc * dpr });
+      var cv = document.createElement("canvas");
+      cv.width = vp.width; cv.height = vp.height;
+      cv.style.width = w + "px"; cv.style.height = (vp.height / dpr) + "px";
+      var ic = document.createElement("canvas");
+      ic.className = "ink"; ic.width = cv.width; ic.height = cv.height;
+      ic.style.width = cv.style.width; ic.style.height = cv.style.height;
+      el.style.height = ""; el.appendChild(cv); el.appendChild(ic);
+      el._cv = cv; el._ic = ic;
+      el._task = p.render({ canvasContext: cv.getContext("2d"), viewport: vp });
+      if (el._task && el._task.promise) el._task.promise.catch(function () {});
+      ink.cvs[n] = { cv: ic, ctx: ic.getContext("2d") };
+      attachInk(ic, n);
+      redrawPage(n);
+    }).catch(function () { if (el._gen === g) el._cv = null; });
+  }
+  function layoutPages() {
+    var body = document.getElementById("rbody"), tk = reading.token;
+    if (reading.obs) reading.obs.disconnect();
+    Array.prototype.forEach.call(body.querySelectorAll(".pg"), function (el) { if (el._task) { try { el._task.cancel(); } catch (e) {} } el._gen = (el._gen || 0) + 1; });
+    ink.cvs = {};
+    body.innerHTML = '<div class="pgs" id="pgs"></div>';
+    var pgs = document.getElementById("pgs"), w = Math.round(reading.base * ink.zoom);
+    reading.w = w;
+    var obs = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) { if (en.isIntersecting) renderPageEl(en.target, tk); else unloadPageEl(en.target); });
+    }, { root: body, rootMargin: "900px 0px" });
+    reading.obs = obs;
+    for (var i = 1; i <= reading.doc.numPages; i++) {
+      var d = document.createElement("div");
+      d.className = "pg"; d.setAttribute("data-n", i);
+      d.style.width = w + "px"; d.style.height = Math.round(w * reading.aspect) + "px";
+      pgs.appendChild(d); obs.observe(d);
+    }
+  }
+  function zoomBy(dir) {
+    var steps = [1, 1.5, 2, 2.5], i = steps.indexOf(ink.zoom) + dir, body = document.getElementById("rbody");
+    if (i < 0 || i >= steps.length || !body || !reading.doc) return;
+    var ry = body.scrollHeight ? body.scrollTop / body.scrollHeight : 0, rx = (body.scrollLeft + body.clientWidth / 2) / Math.max(1, body.scrollWidth);
+    ink.zoom = steps[i]; layoutPages();
+    body.scrollTop = ry * body.scrollHeight;
+    body.scrollLeft = Math.max(0, rx * body.scrollWidth - body.clientWidth / 2);
+  }
+  function showPdf(blob, body, tk, matId) {
+    var docP = loadPdfJs().then(function (lib) {
+      return blob.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf }).promise; });
+    });
+    Promise.all([docP, getInk(matId).catch(function () { return null; })]).then(function (r) {
+      var doc = r[0];
+      if (tk !== reading.token) { doc.destroy(); return; }
+      ink.pages = (r[1] && r[1].pages) || {};
+      reading.doc = doc;
+      return doc.getPage(1).then(function (p1) {
+        if (tk !== reading.token) return;
+        var v = p1.getViewport({ scale: 1 });
+        reading.aspect = v.height / v.width;
+        reading.base = Math.min(body.clientWidth - 24, 900);
+        layoutPages();
+      });
     }).catch(function () { if (tk === reading.token) pdfFallback(blob, body); });
   }
+  function adjustTime(d) {
+    var t = S.timer;
+    if (!t || t.status === "done") return;
+    if (remaining(t) + d < 60 || t.total + d > 36000) return;
+    t.total += d;
+    if (t.status === "running") { t.endAt += d * 1000; schedule(); } else t.remaining += d;
+    save(); tick();
+  }
+
   function openReader(id) {
     var m = getMat(id);
     if (!m) return;
-    cleanReader(); reading.id = id;
-    var tk = reading.token, r = document.getElementById("reader");
-    r.innerHTML = '<div class="rbar"><button data-act="rclose" aria-label="Close material">\u2715</button><div class="rtitle">' + esc(m.title) + '</div><div class="rmini" id="mini"></div></div><div class="rbody" id="rbody"></div>';
+    cleanReader(); reading.id = id; reading.kind = m.kind;
+    ink.draw = false; ink.pages = {}; ink.undo = []; ink.redo = []; ink.zoom = 1;
+    var tk = reading.token, r = document.getElementById("reader"), t = S.timer;
+    var timed = t && (t.status === "running" || t.status === "paused");
+    r.innerHTML = '<div class="rbar"><button data-act="rclose" aria-label="Close material">\u2715</button><div class="rtitle">' + esc(m.title) + "</div>" +
+      (timed ? '<div class="rmini" id="mini"></div><button id="rpause" data-act="pause" aria-label="Pause">\u275a\u275a</button><button data-act="tm" data-d="300" aria-label="Add 5 minutes">+5m</button>' : "") +
+      (m.kind === "pdf" ? '<button id="rdraw" data-act="draw" aria-label="Draw on this PDF">\u270e</button>' : "") + "</div>" +
+      (m.kind === "pdf" ? toolsHtml() : "") + '<div class="rbody" id="rbody"></div>';
     r.className = "on";
     var body = document.getElementById("rbody");
     tick();
     if (m.kind === "note") { body.innerHTML = noteHtml(m.body || ""); return; }
+    if (m.kind === "pdf") { updateInkBtns(); requestFs(); }
     body.innerHTML = '<p class="muted" style="text-align:center">Loading\u2026</p>';
     getFile(m.id).then(function (blob) {
       if (tk !== reading.token) return;
@@ -447,7 +702,7 @@
         body.innerHTML = '<img alt="' + esc(m.title) + '" src="' + u + '">';
         return;
       }
-      showPdf(blob, body, tk);
+      showPdf(blob, body, tk, m.id);
     }).catch(function () { if (tk === reading.token) body.innerHTML = '<p class="muted" style="text-align:center">Could not open this file.</p>'; });
   }
 
@@ -473,6 +728,7 @@
         (t.status === "running" ? '<button class="btn" data-act="pause">Pause</button>' : '<button class="btn primary" data-act="resume">Resume</button>') +
         '<button class="btn danger" data-act="stop">End session</button></div>';
       h += '<p class="note" style="text-align:center">' + (t.status === "paused" ? "Paused" : "Alarm rings when the time is up") + "</p>";
+      h += '<div class="card"><p class="muted" style="margin:0 0 10px;font-size:.9rem">Adjust time</p><div class="row"><button class="btn" data-act="tm" data-d="-300">\u22125</button><button class="btn" data-act="tm" data-d="-60">\u22121</button><button class="btn" data-act="tm" data-d="60">+1</button><button class="btn" data-act="tm" data-d="300">+5</button></div></div>';
       var smats = matsFor(t.subjectId);
       if (smats.length) {
         h += '<div class="card"><label for="sessMat" class="muted" style="display:block;margin-bottom:8px;font-size:.9rem">Study material</label><select id="sessMat"><option value="">None</option>' +
@@ -610,6 +866,7 @@
     h += '<div class="card"><h2>Alarm</h2>' +
       '<div class="set"><div>Alarm sound and vibration<small>Rings when a countdown ends</small></div>' + sw("sound", S.settings.sound) + "</div>" +
       '<div class="set"><div>Keep screen on while timing<small>Helps the alarm fire on time</small></div>' + sw("wake", S.settings.wake) + "</div>" +
+      '<div class="set"><div>Full screen for PDFs<small>Hides the phone status bar while reading</small></div>' + sw("fs", S.settings.fs) + "</div>" +
       '<div class="set"><div>Notifications<small>' + (perm === "granted" ? "Allowed" : perm === "denied" ? "Blocked. Enable them in Chrome's site settings." : perm === "unsupported" ? "Not supported on this device" : "Not allowed yet") + "</small></div>" +
       (perm === "default" ? '<button class="btn primary fit" data-act="notifperm">Allow</button>' : "") + "</div>" +
       '<p class="note">For the most reliable alarm, keep the app open with the screen on. Phones can pause apps in the background, so a notification may arrive late if the app is closed.</p></div>';
@@ -625,10 +882,13 @@
     if (t && t.status === "done") {
       h = '<div class="sheet"><div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>Time is up</h2><p>You studied ' + esc(subj(t.subjectId).name) + " for " + fmt(t.total) + '.</p><button class="btn primary big" data-act="dismiss">' + (alarmIv ? "Stop alarm" : "Done") + "</button></div>";
     } else if (ui.stopAsk && t) {
-      var el = t.total - remaining(t);
-      h = '<div class="sheet"><h2>End this session early?</h2><p>You have studied ' + fmt(el) + ' so far.</p><div class="stack">' +
-        (el >= 60 ? '<button class="btn primary" data-act="saveearly">Save ' + fmt(el) + "</button>" : "") +
-        '<button class="btn danger" data-act="discard">Discard</button><button class="btn" data-act="keep">Keep going</button></div></div>';
+      var el = t.total - remaining(t), mins = Math.round(el / 60);
+      h = '<div class="sheet"><h2>End this session?</h2><p>' +
+        (mins >= 1 ? "You studied " + mins + (mins === 1 ? " minute" : " minutes") + ". It will be added to your calendar." : "You have studied less than a minute, so there is nothing to save.") +
+        '</p><div class="stack">' +
+        (mins >= 1 ? '<button class="btn primary" data-act="saveearly">End and save ' + mins + " min</button>" : '<button class="btn primary" data-act="discard">End session</button>') +
+        (mins >= 1 ? '<button class="btn danger" data-act="discard">End without saving</button>' : "") +
+        '<button class="btn" data-act="keep">Keep going</button></div></div>';
     }
     if (!h && ui.noteEdit) {
       var ne = ui.noteEdit;
@@ -669,9 +929,25 @@
       case "resume": resumeTimer(); break;
       case "stop": ui.stopAsk = true; renderOverlay(); break;
       case "keep": ui.stopAsk = false; renderOverlay(); break;
-      case "saveearly": closeReader(); logSession(S.timer.subjectId, S.timer.total - remaining(S.timer)); S.timer = null; ui.stopAsk = false; clearTimeout(tm); unwake(); save(); render(); break;
+      case "saveearly": closeReader(); logSession(S.timer.subjectId, Math.round((S.timer.total - remaining(S.timer)) / 60) * 60); S.timer = null; ui.stopAsk = false; clearTimeout(tm); unwake(); save(); render(); break;
       case "discard": closeReader(); S.timer = null; ui.stopAsk = false; clearTimeout(tm); unwake(); save(); render(); break;
       case "dismiss": stopAlarm(); closeReader(); S.timer = null; save(); render(); break;
+      case "tm": adjustTime(+d.d); break;
+      case "draw": setDraw(!ink.draw); break;
+      case "tool": ink.tool = d.tool; updateInkBtns(); break;
+      case "color": ink.color = d.c; if (ink.tool === "eraser") ink.tool = "pen"; updateInkBtns(); break;
+      case "size": ink.size = (ink.size + 1) % 3; updateInkBtns(); break;
+      case "undo": undoInk(); break;
+      case "redo": redoInk(); break;
+      case "clearink":
+        if (confirm("Erase all of your drawing on this PDF?")) {
+          ink.pages = {}; ink.undo = []; ink.redo = [];
+          Object.keys(ink.cvs).forEach(function (k) { redrawPage(k); });
+          queueInk(); updateInkBtns();
+        }
+        break;
+      case "zoom": zoomBy(+d.d); break;
+      case "inputmode": S.settings.input = S.settings.input === "finger" ? "stylus" : "finger"; save(); updateInkBtns(); break;
       case "mat": ui.material = d.id || null; render(); break;
       case "msub": ui.matSubject = d.id; ui.matMsg = ""; render(); break;
       case "openmat": openReader(d.id); break;
@@ -680,7 +956,7 @@
       case "delmat":
         if (!confirm("Delete this material from your phone?")) break;
         S.materials = S.materials.filter(function (x) { return x.id !== d.id; });
-        delFile(d.id).catch(function () {});
+        delFile(d.id).catch(function () {}); delInk(d.id).catch(function () {});
         if (ui.material === d.id) ui.material = null;
         if (S.timer && S.timer.materialId === d.id) S.timer.materialId = null;
         if (reading.id === d.id) closeReader();
