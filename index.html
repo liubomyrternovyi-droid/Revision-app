@@ -28,7 +28,7 @@
     padding-top: env(safe-area-inset-top, 0px);
   }
   button, input, select, textarea { font: inherit; color: inherit; }
-  main { flex: 1; overflow-y: auto; padding: 18px 18px 28px; animation: fade .25s ease-out; }
+  main { flex: 1; min-width: 0; overflow-x: hidden; overflow-y: auto; padding: 18px max(18px, calc((100% - 560px) / 2)) 28px; animation: fade .25s ease-out; }
   @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   h1 { font-size: 1.4rem; margin: 0 0 14px; }
   h2 { font-size: 1.05rem; margin: 0 0 10px; }
@@ -71,8 +71,8 @@
   @keyframes breathe { 50% { transform: scale(1.015); } }
 
   .card { background: var(--surface); border-radius: 18px; padding: 16px; margin-top: 16px; }
-  .today { text-align: center; margin-top: 16px; color: var(--muted); }
-  .today b { color: var(--text); }
+  .todayline { text-align: center; margin-top: 16px; color: var(--muted); }
+  .todayline b { color: var(--text); }
 
   .seg { display: flex; background: var(--surface); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
   .seg button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 9px; color: var(--muted); font-weight: 600; transition: background .2s, color .2s; }
@@ -84,7 +84,7 @@
   .total { text-align: center; color: var(--muted); margin: 2px 0 14px; font-size: .92rem; }
   .total b { color: var(--text); }
 
-  .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
   .bcol { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border: 0; background: none; padding: 0; }
   .bplot { height: 160px; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
   .bval { font-size: .68rem; color: var(--muted); height: 14px; }
@@ -97,9 +97,9 @@
   .bcol.sel .blab { background: var(--surface2); }
   .bcol.today .blab b { color: var(--accent); }
 
-  .wd, .mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .wd, .mgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
   .wd span { text-align: center; font-size: .75rem; color: var(--muted); padding-bottom: 4px; }
-  .cell { aspect-ratio: 1 / 1.1; border: 1px solid transparent; border-radius: 10px; background: var(--surface); padding: 4px 2px; font-size: .8rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; transition: transform .12s; position: relative; }
+  .cell { height: 58px; min-width: 0; border: 1px solid transparent; border-radius: 10px; background: var(--surface); padding: 4px 2px; font-size: .8rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; transition: transform .12s; position: relative; }
   .cell:active { transform: scale(.94); }
   .cell small { font-size: .62rem; color: var(--text); opacity: .9; height: 12px; }
   .cell.blank { background: none; visibility: hidden; }
@@ -133,6 +133,14 @@
   @keyframes pulse { 50% { transform: scale(1.1); } }
 
   .hid { display: none; }
+  details.vers { margin: 0 0 6px; }
+  details.vers summary { color: var(--muted); font-size: .8rem; padding: 2px 0 8px; cursor: pointer; }
+  .vrow { display: flex; align-items: center; gap: 6px; padding: 6px 0 6px 12px; border-left: 2px solid var(--line); margin-left: 4px; }
+  .vrow .open { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; }
+  .vrow .open b { display: block; font-size: .9rem; }
+  .vrow .open small { color: var(--muted); }
+  .srow.sub { padding: 2px 0 8px 18px; border-bottom: 0; }
+  .btn.sm { padding: 12px 6px; font-size: .9rem; }
   #reader { position: fixed; inset: 0; z-index: 8; background: var(--bg); display: none; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
   #reader.on { display: flex; animation: up .28s cubic-bezier(.2,.8,.2,1); }
   .rbar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -198,9 +206,9 @@
   var PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
   var PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   var R = 96, C = 2 * Math.PI * R;
-  var S = { subjects: [], sessions: [], materials: [], timer: null, settings: { sound: true, wake: true, fs: true, input: "finger" } };
+  var S = { subjects: [], sessions: [], materials: [], versions: [], timer: null, settings: { sound: true, wake: true, fs: true, input: "finger" } };
   var today = new Date();
-  var ui = { tab: "timer", subject: null, minutes: 25, addingSub: false, mode: "week", anchor: today, sel: key(today), anim: true, stopAsk: false, material: null, matSubject: null, matMsg: "", noteEdit: null };
+  var ui = { tab: "timer", subject: null, minutes: 25, addingSub: false, mode: "week", anchor: today, sel: key(today), anim: true, stopAsk: false, material: null, inkBase: null, paperNew: null, matSubject: null, matMsg: "", noteEdit: null };
   var view = document.getElementById("view");
   var overlay = document.getElementById("overlay");
 
@@ -221,7 +229,7 @@
     try {
       var p = JSON.parse(localStorage.getItem(KEY));
       if (p && Array.isArray(p.subjects) && Array.isArray(p.sessions)) {
-        S.subjects = p.subjects; S.sessions = p.sessions; S.timer = p.timer || null; S.materials = Array.isArray(p.materials) ? p.materials : [];
+        S.subjects = p.subjects; S.sessions = p.sessions; S.timer = p.timer || null; S.materials = Array.isArray(p.materials) ? p.materials : []; S.versions = Array.isArray(p.versions) ? p.versions : [];
         S.settings = Object.assign({ sound: true, wake: true, fs: true, input: "finger" }, p.settings || {});
       }
     } catch (e) {}
@@ -237,8 +245,32 @@
     return map;
   }
   function logSession(subjectId, sec, date) {
-    if (sec < 1) return;
-    S.sessions.push({ id: uid(), subjectId: subjectId, key: key(date || new Date()), sec: Math.round(sec) });
+    if (sec < 1) return null;
+    var ses = { id: uid(), subjectId: subjectId, key: key(date || new Date()), sec: Math.round(sec) };
+    S.sessions.push(ses);
+    return ses;
+  }
+  function versionsOf(matId) { return S.versions.filter(function (v) { return v.matId === matId; }).sort(function (a, b) { return b.ts - a.ts; }); }
+  function verDate(v) { return new Date(v.ts).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+  function isInk(m) { return !!m && (m.kind === "pdf" || m.kind === "paper"); }
+  function finalizeAnnot(t, ses) {
+    var a = (t && t.annot) || {}, ids = [];
+    Object.keys(a).forEach(function (mid) {
+      var x = a[mid];
+      if (ses && x.n > 0) { S.versions.push({ id: x.ver, matId: mid, sessionId: ses.id, ts: Date.now(), base: x.base || null, n: x.n }); ids.push(x.ver); }
+      else delInk(x.ver).catch(function () {});
+    });
+    if (ses && ids.length) ses.vers = ids;
+    if (t) t.annot = {};
+    save();
+  }
+  function endSession(keepTime) {
+    var t = S.timer;
+    if (!t) return;
+    closeReader();
+    var ses = keepTime ? logSession(t.subjectId, Math.round((t.total - remaining(t)) / 60) * 60) : null;
+    finalizeAnnot(t, ses);
+    S.timer = null; ui.stopAsk = false; clearTimeout(tm); unwake(); save(); render();
   }
 
   /* ---------- alarm, notifications, wake lock ---------- */
@@ -280,7 +312,7 @@
   function startTimer() {
     if (!ui.subject) return;
     var total = Math.max(1, Math.min(600, Math.round(ui.minutes))) * 60;
-    S.timer = { subjectId: ui.subject, total: total, status: "running", endAt: Date.now() + total * 1000, remaining: total, materialId: ui.material || null };
+    S.timer = { subjectId: ui.subject, total: total, status: "running", endAt: Date.now() + total * 1000, remaining: total, materialId: ui.material || null, inkBase: ui.inkBase || null, annot: {} };
     save(); unlockAudio(); schedule(); wake();
     if ("Notification" in window && Notification.permission === "default") { try { Notification.requestPermission(); } catch (e) {} }
     render();
@@ -293,7 +325,8 @@
     if (!t || t.status === "done") return;
     var late = Date.now() - t.endAt;
     t.status = "done"; t.remaining = 0; ui.stopAsk = false;
-    logSession(t.subjectId, t.total, new Date(t.endAt));
+    flushInk();
+    finalizeAnnot(t, logSession(t.subjectId, t.total, new Date(t.endAt)));
     save(); unwake(); clearTimeout(tm);
     var name = subj(t.subjectId).name;
     if (late < 30000 && S.settings.sound) startAlarm();
@@ -386,21 +419,38 @@
   }
 
   /* ---------- materials: reader ---------- */
-  var PEN_W = [0.0022, 0.0042, 0.008], HL_W = [0.012, 0.02, 0.032];
-  var reading = { id: null, kind: null, urls: [], obs: null, doc: null, token: 0, w: 0, base: 0, aspect: 1.41 };
+  var PEN_W = [0.0022, 0.0042, 0.008], HL_W = [0.012, 0.02, 0.032], PAPER_A = 1.414;
+  var reading = { id: null, kind: null, urls: [], obs: null, doc: null, token: 0, w: 0, bw: 0, aspect: 1.41, ver: null, fromVer: null, loose: false, changed: false, copy: false, paper: null, pages: 1 };
   var ink = { draw: false, tool: "pen", color: "#1971c2", size: 1, pages: {}, undo: [], redo: [], zoom: 1, saveT: null, cur: null, ptrs: {}, raf: 0, dirty: 0, cvs: {} };
 
-  function saveInk() { if (reading.kind === "pdf" && reading.id) putInk(reading.id, { v: 1, pages: ink.pages }).catch(function () {}); }
-  function queueInk() { clearTimeout(ink.saveT); ink.saveT = setTimeout(function () { ink.saveT = null; saveInk(); }, 500); }
+  function inkCount() { var n = 0; for (var k in ink.pages) n += ink.pages[k].length; return n; }
+  function saveInk() {
+    if (!reading.ver || (reading.kind !== "pdf" && reading.kind !== "paper")) return;
+    var n = inkCount(), t = S.timer;
+    putInk(reading.ver, { v: 2, pages: ink.pages, pg: reading.pages }).catch(function () {});
+    if (t && t.annot && t.annot[reading.id] && t.annot[reading.id].ver === reading.ver) t.annot[reading.id].n = n;
+    var vm = S.versions.filter(function (x) { return x.id === reading.ver; })[0];
+    if (vm) vm.n = n;
+    save();
+  }
+  function flushInk() { if (ink.saveT) { clearTimeout(ink.saveT); ink.saveT = null; } saveInk(); }
+  function queueInk() { reading.changed = true; clearTimeout(ink.saveT); ink.saveT = setTimeout(function () { ink.saveT = null; saveInk(); }, 500); }
   function cleanReader() {
-    if (ink.saveT) { clearTimeout(ink.saveT); ink.saveT = null; saveInk(); }
+    if (reading.ver) {
+      flushInk();
+      if (reading.loose) {   // reading outside a session: keep the marks as a version only if something changed
+        if (reading.changed && inkCount() > 0) { S.versions.push({ id: reading.ver, matId: reading.id, sessionId: null, ts: Date.now(), base: reading.fromVer, n: inkCount() }); save(); }
+        else delInk(reading.ver).catch(function () {});
+      }
+    }
+    reading.ver = null; reading.loose = false;
     reading.token++;
     reading.urls.forEach(function (u) { URL.revokeObjectURL(u); });
     reading.urls = [];
     if (reading.obs) reading.obs.disconnect();
     reading.obs = null;
     if (reading.doc) { try { reading.doc.destroy(); } catch (e) {} }
-    reading.doc = null;
+    reading.doc = null; reading.paper = null;
     ink.cur = null; ink.ptrs = {}; ink.cvs = {};
   }
   function closeReader() {
@@ -590,38 +640,70 @@
     updateInkBtns();
   }
 
-  /* PDF pages */
+  /* pages (PDF or paper) */
+  function paintPaper(ctx, type, W, H) {
+    ctx.fillStyle = "#fffefa"; ctx.fillRect(0, 0, W, H);
+    if (type === "plain") return;
+    var gap = W * 0.04, x, y;
+    ctx.lineWidth = Math.max(1, W * 0.0013);
+    ctx.strokeStyle = type === "lined" ? "#aebfe8" : "#c5d0ec";
+    ctx.beginPath();
+    if (type === "lined") {
+      for (y = gap * 2.5; y < H; y += gap) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    } else {
+      for (y = gap; y < H; y += gap) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+      for (x = gap; x < W; x += gap) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    }
+    ctx.stroke();
+    if (type === "lined") { ctx.strokeStyle = "#eaa4ac"; ctx.beginPath(); ctx.moveTo(W * 0.11, 0); ctx.lineTo(W * 0.11, H); ctx.stroke(); }
+  }
   function unloadPageEl(el) {
     el._gen = (el._gen || 0) + 1;
     if (el._task) { try { el._task.cancel(); } catch (e) {} el._task = null; }
     if (!el._cv) return;
     el.style.height = el.offsetHeight + "px";
     el.innerHTML = "";
-    el._cv = el._ic = null; el._done = false;
+    el._cv = el._ic = null;
     delete ink.cvs[el.getAttribute("data-n")];
+  }
+  function mountPage(el, n, cv) {
+    var ic = document.createElement("canvas");
+    ic.className = "ink"; ic.width = cv.width; ic.height = cv.height;
+    ic.style.width = cv.style.width; ic.style.height = cv.style.height;
+    el.style.height = ""; el.appendChild(cv); el.appendChild(ic);
+    el._cv = cv; el._ic = ic;
+    ink.cvs[n] = { cv: ic, ctx: ic.getContext("2d") };
+    attachInk(ic, n); redrawPage(n);
   }
   function renderPageEl(el, tk) {
     if (el._cv) return;
     var n = +el.getAttribute("data-n"), w = reading.w, g = el._gen = (el._gen || 0) + 1;
+    var dpr = Math.min(window.devicePixelRatio || 1, Math.max(1, 1800 / w));
+    if (reading.paper) {
+      var pc = document.createElement("canvas");
+      pc.width = Math.round(w * dpr); pc.height = Math.round(w * PAPER_A * dpr);
+      pc.style.width = w + "px"; pc.style.height = (pc.height / dpr) + "px";
+      paintPaper(pc.getContext("2d"), reading.paper, pc.width, pc.height);
+      mountPage(el, n, pc);
+      return;
+    }
     el._cv = true;
     reading.doc.getPage(n).then(function (p) {
       if (tk !== reading.token || el._gen !== g || !el.isConnected) { if (el._gen === g) el._cv = null; return; }
-      var dpr = Math.min(window.devicePixelRatio || 1, Math.max(1, 1800 / w));
       var sc = w / p.getViewport({ scale: 1 }).width, vp = p.getViewport({ scale: sc * dpr });
       var cv = document.createElement("canvas");
       cv.width = vp.width; cv.height = vp.height;
       cv.style.width = w + "px"; cv.style.height = (vp.height / dpr) + "px";
-      var ic = document.createElement("canvas");
-      ic.className = "ink"; ic.width = cv.width; ic.height = cv.height;
-      ic.style.width = cv.style.width; ic.style.height = cv.style.height;
-      el.style.height = ""; el.appendChild(cv); el.appendChild(ic);
-      el._cv = cv; el._ic = ic;
+      mountPage(el, n, cv);
       el._task = p.render({ canvasContext: cv.getContext("2d"), viewport: vp });
       if (el._task && el._task.promise) el._task.promise.catch(function () {});
-      ink.cvs[n] = { cv: ic, ctx: ic.getContext("2d") };
-      attachInk(ic, n);
-      redrawPage(n);
     }).catch(function () { if (el._gen === g) el._cv = null; });
+  }
+  function makePageEl(i) {
+    var d = document.createElement("div"), w = reading.w;
+    d.className = "pg"; d.setAttribute("data-n", i);
+    d.style.width = w + "px"; d.style.height = Math.round(w * (reading.paper ? PAPER_A : reading.aspect)) + "px";
+    return d;
   }
   function layoutPages() {
     var body = document.getElementById("rbody"), tk = reading.token;
@@ -629,42 +711,59 @@
     Array.prototype.forEach.call(body.querySelectorAll(".pg"), function (el) { if (el._task) { try { el._task.cancel(); } catch (e) {} } el._gen = (el._gen || 0) + 1; });
     ink.cvs = {};
     body.innerHTML = '<div class="pgs" id="pgs"></div>';
-    var pgs = document.getElementById("pgs"), w = Math.round(reading.base * ink.zoom);
-    reading.w = w;
+    var pgs = document.getElementById("pgs");
+    reading.w = Math.round(reading.bw * ink.zoom);
     var obs = new IntersectionObserver(function (ents) {
       ents.forEach(function (en) { if (en.isIntersecting) renderPageEl(en.target, tk); else unloadPageEl(en.target); });
     }, { root: body, rootMargin: "900px 0px" });
     reading.obs = obs;
-    for (var i = 1; i <= reading.doc.numPages; i++) {
-      var d = document.createElement("div");
-      d.className = "pg"; d.setAttribute("data-n", i);
-      d.style.width = w + "px"; d.style.height = Math.round(w * reading.aspect) + "px";
-      pgs.appendChild(d); obs.observe(d);
+    var count = reading.paper ? reading.pages : reading.doc.numPages;
+    for (var i = 1; i <= count; i++) { var d = makePageEl(i); pgs.appendChild(d); obs.observe(d); }
+    if (reading.paper) {
+      var ab = document.createElement("div");
+      ab.id = "addpg"; ab.style.cssText = "margin:4px 0 28px;text-align:center";
+      ab.innerHTML = '<button class="btn" data-act="addpage">+ Add page</button>';
+      pgs.appendChild(ab);
     }
+  }
+  function addPage() {
+    var pgs = document.getElementById("pgs"), btn = document.getElementById("addpg");
+    if (!pgs || !btn || !reading.paper || !reading.obs) return;
+    reading.pages++;
+    var d = makePageEl(reading.pages);
+    pgs.insertBefore(d, btn); reading.obs.observe(d);
+    queueInk();
   }
   function zoomBy(dir) {
     var steps = [1, 1.5, 2, 2.5], i = steps.indexOf(ink.zoom) + dir, body = document.getElementById("rbody");
-    if (i < 0 || i >= steps.length || !body || !reading.doc) return;
+    if (i < 0 || i >= steps.length || !body || (!reading.doc && !reading.paper)) return;
     var ry = body.scrollHeight ? body.scrollTop / body.scrollHeight : 0, rx = (body.scrollLeft + body.clientWidth / 2) / Math.max(1, body.scrollWidth);
     ink.zoom = steps[i]; layoutPages();
     body.scrollTop = ry * body.scrollHeight;
     body.scrollLeft = Math.max(0, rx * body.scrollWidth - body.clientWidth / 2);
   }
-  function showPdf(blob, body, tk, matId) {
+  function applyRec(rec) {
+    ink.pages = (rec && rec.pages) || {};
+    var mx = 1;
+    Object.keys(ink.pages).forEach(function (k) { if (+k > mx) mx = +k; });
+    reading.pages = Math.max(mx, (rec && rec.pg) || 1);
+  }
+  function showPdf(blob, body, tk, inkP) {
     var docP = loadPdfJs().then(function (lib) {
       return blob.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf }).promise; });
     });
-    Promise.all([docP, getInk(matId).catch(function () { return null; })]).then(function (r) {
+    Promise.all([docP, inkP]).then(function (r) {
       var doc = r[0];
       if (tk !== reading.token) { doc.destroy(); return; }
-      ink.pages = (r[1] && r[1].pages) || {};
+      applyRec(r[1]);
       reading.doc = doc;
       return doc.getPage(1).then(function (p1) {
         if (tk !== reading.token) return;
         var v = p1.getViewport({ scale: 1 });
         reading.aspect = v.height / v.width;
-        reading.base = Math.min(body.clientWidth - 24, 900);
+        reading.bw = Math.min(body.clientWidth - 24, 900);
         layoutPages();
+        if (reading.copy) saveInk();
       });
     }).catch(function () { if (tk === reading.token) pdfFallback(blob, body); });
   }
@@ -677,22 +776,54 @@
     save(); tick();
   }
 
-  function openReader(id) {
+  function openReader(id, opts) {
     var m = getMat(id);
     if (!m) return;
+    opts = opts || {};
     cleanReader(); reading.id = id; reading.kind = m.kind;
+    reading.changed = false; reading.fromVer = null; reading.copy = false; reading.pages = 1;
     ink.draw = false; ink.pages = {}; ink.undo = []; ink.redo = []; ink.zoom = 1;
-    var tk = reading.token, r = document.getElementById("reader"), t = S.timer;
-    var timed = t && (t.status === "running" || t.status === "paused");
+    var t = S.timer, timed = t && (t.status === "running" || t.status === "paused"), inkKind = isInk(m), load = null;
+    if (inkKind) {
+      if (timed) {
+        t.annot = t.annot || {};
+        var a = t.annot[id];
+        if (!a) {
+          var b = opts.base || (id === t.materialId ? t.inkBase : null) || null;
+          a = t.annot[id] = { ver: uid(), base: b, n: 0 };
+          load = b;
+        } else if (opts.base && opts.base !== a.base && a.ver !== opts.base && (a.n === 0 || confirm("Replace this session's marks on this file with that older version?"))) {
+          a.base = opts.base; a.n = 0; load = opts.base;
+        } else load = a.ver;
+        reading.ver = a.ver; reading.fromVer = a.base; reading.loose = false;
+      } else {
+        reading.ver = uid(); reading.fromVer = opts.base || null; reading.loose = true; load = opts.base || null;
+      }
+      reading.copy = !!(load && load !== reading.ver);
+      if (m.kind === "paper") reading.paper = m.paper;
+      save();
+    }
+    var tk = reading.token, r = document.getElementById("reader");
     r.innerHTML = '<div class="rbar"><button data-act="rclose" aria-label="Close material">\u2715</button><div class="rtitle">' + esc(m.title) + "</div>" +
       (timed ? '<div class="rmini" id="mini"></div><button id="rpause" data-act="pause" aria-label="Pause">\u275a\u275a</button><button data-act="tm" data-d="300" aria-label="Add 5 minutes">+5m</button>' : "") +
-      (m.kind === "pdf" ? '<button id="rdraw" data-act="draw" aria-label="Draw on this PDF">\u270e</button>' : "") + "</div>" +
-      (m.kind === "pdf" ? toolsHtml() : "") + '<div class="rbody" id="rbody"></div>';
+      (inkKind ? '<button id="rdraw" data-act="draw" aria-label="Draw on this page">\u270e</button>' : "") + "</div>" +
+      (inkKind ? toolsHtml() : "") + '<div class="rbody" id="rbody"></div>';
     r.className = "on";
     var body = document.getElementById("rbody");
     tick();
     if (m.kind === "note") { body.innerHTML = noteHtml(m.body || ""); return; }
-    if (m.kind === "pdf") { updateInkBtns(); requestFs(); }
+    if (inkKind) { updateInkBtns(); requestFs(); }
+    var inkP = load ? getInk(load).catch(function () { return null; }) : Promise.resolve(null);
+    if (m.kind === "paper") {
+      inkP.then(function (rec) {
+        if (tk !== reading.token) return;
+        applyRec(rec);
+        reading.bw = Math.min(body.clientWidth - 24, 900);
+        layoutPages();
+        if (reading.copy) saveInk();
+      });
+      return;
+    }
     body.innerHTML = '<p class="muted" style="text-align:center">Loading\u2026</p>';
     getFile(m.id).then(function (blob) {
       if (tk !== reading.token) return;
@@ -702,7 +833,7 @@
         body.innerHTML = '<img alt="' + esc(m.title) + '" src="' + u + '">';
         return;
       }
-      showPdf(blob, body, tk, m.id);
+      showPdf(blob, body, tk, inkP);
     }).catch(function () { if (tk === reading.token) body.innerHTML = '<p class="muted" style="text-align:center">Could not open this file.</p>'; });
   }
 
@@ -715,7 +846,7 @@
   }
   function todayLine() {
     var d = totals()[key(new Date())];
-    return '<div class="today">Studied today: <b>' + (d ? fmt(d.total) : "0m") + "</b></div>";
+    return '<div class="todayline">Studied today: <b>' + (d ? fmt(d.total) : "0m") + "</b></div>";
   }
 
   function renderTimer() {
@@ -759,6 +890,12 @@
     if (mats.length) {
       h += '<p class="muted" style="text-align:center;margin:0 0 8px;font-size:.9rem">Study with</p><div class="chips" style="justify-content:center"><button class="chip' + (!ui.material ? " on" : "") + '" data-act="mat" data-id="">No material</button>' +
         mats.map(function (m) { return '<button class="chip' + (m.id === ui.material ? " on" : "") + '" data-act="mat" data-id="' + m.id + '">' + esc(m.title) + "</button>"; }).join("") + "</div>";
+    }
+    var cm = ui.material ? getMat(ui.material) : null, cvers = isInk(cm) ? versionsOf(cm.id) : [];
+    if (ui.inkBase && !cvers.some(function (v) { return v.id === ui.inkBase; })) ui.inkBase = null;
+    if (cvers.length) {
+      h += '<p class="muted" style="text-align:center;margin:0 0 8px;font-size:.9rem">Start from</p><div class="chips" style="justify-content:center"><button class="chip' + (!ui.inkBase ? " on" : "") + '" data-act="base" data-id="">' + (cm.kind === "paper" ? "Blank paper" : "Clean PDF") + "</button>" +
+        cvers.slice(0, 4).map(function (v) { return '<button class="chip' + (v.id === ui.inkBase ? " on" : "") + '" data-act="base" data-id="' + v.id + '">' + esc(verDate(v)) + "</button>"; }).join("") + "</div>";
     }
     h += '<button class="btn primary big" data-act="start" style="margin-top:8px">Start studying</button>';
     view.innerHTML = h + todayLine();
@@ -817,7 +954,13 @@
         h += '<div class="srow"><span class="dot" style="background:' + s.color + '"></span><span class="grow">' + esc(s.name) + "</span><b>" + fmt(dayD.by[id]) + "</b></div>";
       });
       h += '<h2 style="margin-top:16px;font-size:.9rem" class="muted">Sessions</h2>' + dayD.list.map(function (s) {
-        return '<div class="srow"><span class="dot" style="background:' + subj(s.subjectId).color + '"></span><span class="grow">' + esc(subj(s.subjectId).name) + "</span><span class=\"muted\">" + fmt(s.sec) + '</span><button class="x" data-act="delsession" data-id="' + s.id + '" aria-label="Delete session">✕</button></div>';
+        var vh = (s.vers || []).map(function (vid) {
+          var v = S.versions.filter(function (x) { return x.id === vid; })[0];
+          if (!v) return "";
+          var mt = getMat(v.matId);
+          return '<div class="srow sub"><span class="grow muted">\u270e ' + esc(mt ? mt.title : "Removed file") + '</span><button class="x" data-act="openver" data-id="' + v.id + '">View marks</button></div>';
+        }).join("");
+        return '<div class="srow"><span class="dot" style="background:' + subj(s.subjectId).color + '"></span><span class="grow">' + esc(subj(s.subjectId).name) + '</span><span class="muted">' + fmt(s.sec) + '</span><button class="x" data-act="delsession" data-id="' + s.id + '" aria-label="Delete session">\u2715</button></div>' + vh;
       }).join("");
     } else h += '<p class="muted" style="margin:0">No study time logged.</p>';
     if (subs.length) {
@@ -830,7 +973,12 @@
   }
 
   function mb(n) { return (n / 1048576).toFixed(1) + " MB"; }
-  function kindLabel(m) { return m.kind === "pdf" ? "PDF \u00b7 " + mb(m.size || 0) : m.kind === "image" ? "Image \u00b7 " + mb(m.size || 0) : "Note"; }
+  function kindLabel(m) {
+    if (m.kind === "pdf") return "PDF \u00b7 " + mb(m.size || 0);
+    if (m.kind === "image") return "Image \u00b7 " + mb(m.size || 0);
+    if (m.kind === "paper") return "Paper \u00b7 " + m.paper.charAt(0).toUpperCase() + m.paper.slice(1);
+    return "Note";
+  }
   function renderMaterials() {
     var subs = active(), h = "<h1>Study materials</h1>";
     if (!subs.some(function (s) { return s.id === ui.matSubject; })) {
@@ -843,13 +991,22 @@
       var list = matsFor(ui.matSubject);
       h += '<div class="card" style="margin-top:8px"><h2>' + esc(subj(ui.matSubject).name) + "</h2>";
       h += list.length ? list.map(function (m) {
-        return '<div class="mrow"><button class="open" data-act="openmat" data-id="' + m.id + '"><b>' + esc(m.title) + "" + "</b><small>" + kindLabel(m) + "</small></button>" +
-          (m.kind === "note" ? '<button class="x" data-act="editnote" data-id="' + m.id + '">Edit</button>' : "") + '<button class="x" data-act="delmat" data-id="' + m.id + '" aria-label="Delete material">\u2715</button>' + "</div>";
-      }).join("") : '<p class="muted" style="margin:0 0 4px">Nothing here yet. Upload a file or write a note.</p>';
-      h += '<div class="row" style="margin-top:14px"><button class="btn" data-act="upload">Upload file</button><button class="btn" data-act="newnote">Write a note</button></div>' +
+        var row = '<div class="mrow"><button class="open" data-act="openmat" data-id="' + m.id + '"><b>' + esc(m.title) + "</b><small>" + kindLabel(m) + "</small></button>" +
+          (m.kind === "note" ? '<button class="x" data-act="editnote" data-id="' + m.id + '">Edit</button>' : "") +
+          '<button class="x" data-act="delmat" data-id="' + m.id + '" aria-label="Delete material">\u2715</button></div>';
+        var vs = isInk(m) ? versionsOf(m.id) : [];
+        if (vs.length) {
+          row += '<details class="vers"><summary>Saved marks (' + vs.length + ")</summary>" + vs.map(function (v) {
+            return '<div class="vrow"><button class="open" data-act="openver" data-id="' + v.id + '"><b>' + esc(verDate(v)) + "</b><small>" + (v.sessionId ? "Study session" : "Outside a session") + " \u00b7 " + v.n + (v.n === 1 ? " stroke" : " strokes") +
+              '</small></button><button class="x" data-act="delver" data-id="' + v.id + '" aria-label="Delete saved marks">\u2715</button></div>';
+          }).join("") + "</details>";
+        }
+        return row;
+      }).join("") : '<p class="muted" style="margin:0 0 4px">Nothing here yet. Upload a file, write a note or add paper.</p>';
+      h += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px"><button class="btn sm" data-act="upload">Upload file</button><button class="btn sm" data-act="newnote">Write note</button><button class="btn sm" data-act="newpaper">New paper</button></div>' +
         '<input type="file" id="fileIn" class="hid" multiple accept="application/pdf,image/*,.pdf,.txt,.md,text/plain">' +
         (ui.matMsg ? '<p class="note" role="status">' + esc(ui.matMsg) + "</p>" : "") +
-        '<p class="note">Uploaded files stay on this phone. Use PDFs, photos of your notes, or text files.</p></div>';
+        '<p class="note">Uploaded files stay on this phone. Marks you draw on a PDF or paper start fresh each study session. Each session\'s marks are saved under "Saved marks", and opening one lets you carry on from it as a new copy.</p></div>';
     } else h += '<p class="muted">Add a subject on the Timer tab to attach study materials to it.</p>';
     view.innerHTML = h;
   }
@@ -894,6 +1051,12 @@
       var ne = ui.noteEdit;
       h = '<div class="sheet form"><h2>' + (ne.id ? "Edit note" : "New note") + '</h2><input id="noteTitle" maxlength="60" placeholder="Title" autocomplete="off" value="' + esc(ne.title) + '"><textarea id="noteBody" placeholder="Write your note. Start a line with # for a heading or - for a bullet.">' + esc(ne.body) + '</textarea><div class="row"><button class="btn" data-act="notecancel">Cancel</button><button class="btn primary" data-act="notesave">Save</button></div></div>';
     }
+    if (!h && ui.paperNew) {
+      var pnw = ui.paperNew;
+      h = '<div class="sheet form"><h2>New paper</h2><input id="paperTitle" maxlength="60" placeholder="Title (optional)" autocomplete="off" value="' + esc(pnw.title) + '"><p class="muted" style="margin:0 0 8px;font-size:.9rem">Paper type</p><div class="chips">' +
+        [["plain", "Plain"], ["lined", "Lined"], ["squared", "Squared"]].map(function (o) { return '<button class="chip' + (pnw.type === o[0] ? " on" : "") + '" data-act="ptype" data-t="' + o[0] + '">' + o[1] + "</button>"; }).join("") +
+        '</div><div class="row" style="margin-top:12px"><button class="btn" data-act="papercancel">Cancel</button><button class="btn primary" data-act="papersave">Create</button></div></div>';
+    }
     overlay.innerHTML = h;
     overlay.className = h ? "on" : "";
   }
@@ -929,8 +1092,8 @@
       case "resume": resumeTimer(); break;
       case "stop": ui.stopAsk = true; renderOverlay(); break;
       case "keep": ui.stopAsk = false; renderOverlay(); break;
-      case "saveearly": closeReader(); logSession(S.timer.subjectId, Math.round((S.timer.total - remaining(S.timer)) / 60) * 60); S.timer = null; ui.stopAsk = false; clearTimeout(tm); unwake(); save(); render(); break;
-      case "discard": closeReader(); S.timer = null; ui.stopAsk = false; clearTimeout(tm); unwake(); save(); render(); break;
+      case "saveearly": endSession(true); break;
+      case "discard": endSession(false); break;
       case "dismiss": stopAlarm(); closeReader(); S.timer = null; save(); render(); break;
       case "tm": adjustTime(+d.d); break;
       case "draw": setDraw(!ink.draw); break;
@@ -948,14 +1111,42 @@
         break;
       case "zoom": zoomBy(+d.d); break;
       case "inputmode": S.settings.input = S.settings.input === "finger" ? "stylus" : "finger"; save(); updateInkBtns(); break;
-      case "mat": ui.material = d.id || null; render(); break;
+      case "mat": ui.material = d.id || null; ui.inkBase = null; render(); break;
+      case "base": ui.inkBase = d.id || null; render(); break;
+      case "openver":
+        var vv = S.versions.filter(function (x) { return x.id === d.id; })[0];
+        if (vv) openReader(vv.matId, { base: vv.id });
+        break;
+      case "delver":
+        if (!confirm("Delete this saved version?")) break;
+        delInk(d.id).catch(function () {});
+        S.versions = S.versions.filter(function (x) { return x.id !== d.id; });
+        S.sessions.forEach(function (x) { if (x.vers) x.vers = x.vers.filter(function (y) { return y !== d.id; }); });
+        if (ui.inkBase === d.id) ui.inkBase = null;
+        save(); render(); break;
+      case "newpaper": ui.paperNew = { title: "", type: "lined", subjectId: ui.matSubject }; renderOverlay(); break;
+      case "ptype": if (ui.paperNew) { ui.paperNew.type = d.t; renderOverlay(); } break;
+      case "papercancel": ui.paperNew = null; renderOverlay(); break;
+      case "papersave":
+        var pn = ui.paperNew;
+        if (pn) {
+          S.materials.push({ id: uid(), subjectId: pn.subjectId, title: pn.title.trim() || (pn.type.charAt(0).toUpperCase() + pn.type.slice(1) + " paper"), kind: "paper", paper: pn.type });
+          ui.paperNew = null; save(); render();
+        }
+        break;
+      case "addpage": addPage(); break;
       case "msub": ui.matSubject = d.id; ui.matMsg = ""; render(); break;
       case "openmat": openReader(d.id); break;
-      case "rclose": closeReader(); break;
+      case "rclose": closeReader(); render(); break;
       case "upload": document.getElementById("fileIn").click(); break;
       case "delmat":
         if (!confirm("Delete this material from your phone?")) break;
         S.materials = S.materials.filter(function (x) { return x.id !== d.id; });
+        S.versions.filter(function (v) { return v.matId === d.id; }).forEach(function (v) {
+          delInk(v.id).catch(function () {});
+          S.sessions.forEach(function (x) { if (x.vers) x.vers = x.vers.filter(function (y) { return y !== v.id; }); });
+        });
+        S.versions = S.versions.filter(function (v) { return v.matId !== d.id; });
         delFile(d.id).catch(function () {}); delInk(d.id).catch(function () {});
         if (ui.material === d.id) ui.material = null;
         if (S.timer && S.timer.materialId === d.id) S.timer.materialId = null;
@@ -1019,7 +1210,7 @@
   document.addEventListener("change", function (e) {
     if (e.target.id === "fileIn") { addFiles(e.target.files); return; }
     if (e.target.id === "sessMat") {
-      if (S.timer) { S.timer.materialId = e.target.value || null; save(); }
+      if (S.timer) { S.timer.materialId = e.target.value || null; S.timer.inkBase = null; save(); }
       render();
       if (S.timer && S.timer.materialId) openReader(S.timer.materialId);
       return;
@@ -1031,6 +1222,7 @@
     if (k === "sound" && e.target.checked) unlockAudio();
   });
   document.addEventListener("input", function (e) {
+    if (ui.paperNew && e.target.id === "paperTitle") ui.paperNew.title = e.target.value;
     if (ui.noteEdit && e.target.id === "noteTitle") ui.noteEdit.title = e.target.value;
     if (ui.noteEdit && e.target.id === "noteBody") ui.noteEdit.body = e.target.value;
     if (e.target.id === "custom") {
