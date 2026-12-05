@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Study Time</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -161,8 +161,6 @@
   .pg { position: relative; }
   .ink { position: absolute; left: 0; top: 0; pointer-events: none; }
   .rbody.draw .ink { pointer-events: auto; touch-action: none; }
-  .rbody.zoomable { touch-action: pan-x pan-y; }
-  .pgs { will-change: transform; }
   .rbody { flex: 1; overflow: auto; padding: 14px 12px calc(20px + env(safe-area-inset-bottom, 0px)); }
   .rbody img { max-width: 100%; border-radius: 10px; display: block; margin: 0 auto; }
   .pg { background: #fff; border-radius: 6px; margin: 0 auto 12px; overflow: hidden; }
@@ -423,8 +421,12 @@
   /* ---------- materials: reader ---------- */
   var PEN_W = [0.0022, 0.0042, 0.008], HL_W = [0.012, 0.02, 0.032], PAPER_A = 1.414;
   var reading = { id: null, kind: null, urls: [], obs: null, doc: null, token: 0, w: 0, bw: 0, aspect: 1.41, ver: null, fromVer: null, loose: false, changed: false, copy: false, paper: null, pages: 1 };
-  var ink = { draw: false, tool: "pen", color: "#1971c2", size: 1, pages: {}, undo: [], redo: [], zoom: 1, saveT: null, cur: null, ptrs: {}, raf: 0, dirty: 0, cvs: {}, pinch: false, wheelT: 0 };
+  var ink = { draw: false, tool: "pen", color: "#1971c2", size: 1, pages: {}, undo: [], redo: [], zoom: 1, saveT: null, cur: null, ptrs: {}, raf: 0, dirty: 0, cvs: {} };
 
+  var vpMeta = document.querySelector('meta[name="viewport"]');
+  function allowZoom(on) {
+    if (vpMeta) vpMeta.setAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover" + (on ? ", maximum-scale=4, user-scalable=yes" : ", maximum-scale=1, user-scalable=no"));
+  }
   function inkCount() { var n = 0; for (var k in ink.pages) n += ink.pages[k].length; return n; }
   function saveInk() {
     if (!reading.ver || (reading.kind !== "pdf" && reading.kind !== "paper")) return;
@@ -457,6 +459,7 @@
   }
   function closeReader() {
     cleanReader(); reading.id = null; reading.kind = null; ink.draw = false;
+    allowZoom(false);
     var r = document.getElementById("reader");
     r.className = ""; r.innerHTML = "";
     if (document.fullscreenElement && document.exitFullscreen) { var xp = document.exitFullscreen(); if (xp && xp.catch) xp.catch(function () {}); }
@@ -596,7 +599,7 @@
       var dx = e.clientX - pt.x, dy = e.clientY - pt.y;
       pt.x = e.clientX; pt.y = e.clientY;
       if (ink.cur && ink.cur.id === e.pointerId) { moveStroke(e, cv); return; }
-      if (e.pointerType === "touch" && !ink.pinch && !(ink.cur && ink.cur.type !== "touch")) {
+      if (e.pointerType === "touch" && !(ink.cur && ink.cur.type !== "touch")) {
         var body = document.getElementById("rbody"), k = touchCount() > 1 ? 0.5 : 1;
         body.scrollLeft -= dx * k; body.scrollTop -= dy * k;
       }
@@ -737,64 +740,12 @@
     queueInk();
   }
   function zoomBy(dir) {
-    var body = document.getElementById("rbody");
-    var z = Math.max(0.5, Math.min(3.5, ink.zoom * (dir > 0 ? 1.25 : 0.8)));
-    if (!body || Math.abs(z - ink.zoom) < 0.01 || (!reading.doc && !reading.paper)) return;
+    var steps = [1, 1.5, 2, 2.5], i = steps.indexOf(ink.zoom) + dir, body = document.getElementById("rbody");
+    if (i < 0 || i >= steps.length || !body || (!reading.doc && !reading.paper)) return;
     var ry = body.scrollHeight ? body.scrollTop / body.scrollHeight : 0, rx = (body.scrollLeft + body.clientWidth / 2) / Math.max(1, body.scrollWidth);
-    ink.zoom = z; layoutPages();
+    ink.zoom = steps[i]; layoutPages();
     body.scrollTop = ry * body.scrollHeight;
     body.scrollLeft = Math.max(0, rx * body.scrollWidth - body.clientWidth / 2);
-  }
-
-  /* pinch to zoom (two fingers), works with drawing on or off */
-  var pinch = null;
-  function tdist(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy) || 1; }
-  function tmid(t) { return [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2]; }
-  function pinchStart(e) {
-    var body = document.getElementById("rbody"), pgs = document.getElementById("pgs");
-    if (!body || !pgs || e.touches.length !== 2 || pinch) return;
-    var m = tmid(e.touches), pr = pgs.getBoundingClientRect();
-    pinch = { d0: tdist(e.touches), z0: ink.zoom, c0: m, c1: m, ox: m[0] - pr.left, oy: m[1] - pr.top, k: 1, br: body.getBoundingClientRect() };
-    ink.pinch = true;
-    if (ink.cur && ink.cur.type === "touch") abortStroke();
-    pgs.style.transformOrigin = pinch.ox + "px " + pinch.oy + "px";
-    if (e.cancelable) e.preventDefault();
-  }
-  function pinchMove(e) {
-    var pgs = document.getElementById("pgs");
-    if (!pinch || !pgs || e.touches.length !== 2) return;
-    var m = tmid(e.touches), z = Math.max(0.5, Math.min(3.5, pinch.z0 * tdist(e.touches) / pinch.d0));
-    pinch.k = z / pinch.z0; pinch.c1 = m;
-    pgs.style.transform = "translate(" + (m[0] - pinch.c0[0]) + "px," + (m[1] - pinch.c0[1]) + "px) scale(" + pinch.k + ")";
-    if (e.cancelable) e.preventDefault();
-  }
-  function pinchEnd() {
-    var p = pinch, body = document.getElementById("rbody"), pgs = document.getElementById("pgs");
-    pinch = null; ink.pinch = false;
-    if (!p || !body || !pgs) return;
-    pgs.style.transform = ""; pgs.style.transformOrigin = "";
-    if (Math.abs(p.k - 1) < 0.02) return;
-    ink.zoom = p.z0 * p.k;
-    layoutPages();
-    body.scrollLeft = 0; body.scrollTop = 0;
-    var np = document.getElementById("pgs").getBoundingClientRect();
-    var offX = np.left - p.br.left, offY = np.top - p.br.top;
-    body.scrollLeft = Math.max(0, offX + p.ox * p.k - (p.c1[0] - p.br.left));
-    body.scrollTop = Math.max(0, offY + p.oy * p.k - (p.c1[1] - p.br.top));
-  }
-  function attachZoom(body) {
-    body.classList.add("zoomable");
-    body.addEventListener("touchstart", pinchStart, { passive: false });
-    body.addEventListener("touchmove", pinchMove, { passive: false });
-    body.addEventListener("touchend", function (e) { if (pinch && e.touches.length < 2) pinchEnd(); });
-    body.addEventListener("touchcancel", function () { if (pinch) pinchEnd(); });
-    body.addEventListener("wheel", function (e) {
-      if (!e.ctrlKey) return;
-      e.preventDefault();
-      if (ink.wheelT) return;
-      ink.wheelT = setTimeout(function () { ink.wheelT = 0; }, 150);
-      zoomBy(e.deltaY < 0 ? 1 : -1);
-    }, { passive: false });
   }
   function applyRec(rec) {
     ink.pages = (rec && rec.pages) || {};
@@ -863,10 +814,11 @@
       (inkKind ? '<button id="rdraw" data-act="draw" aria-label="Draw on this page">\u270e</button>' : "") + "</div>" +
       (inkKind ? toolsHtml() : "") + '<div class="rbody" id="rbody"></div>';
     r.className = "on";
+    allowZoom(true);
     var body = document.getElementById("rbody");
     tick();
     if (m.kind === "note") { body.innerHTML = noteHtml(m.body || ""); return; }
-    if (inkKind) { updateInkBtns(); requestFs(); attachZoom(body); pinch = null; ink.pinch = false; }
+    if (inkKind) { updateInkBtns(); requestFs(); }
     var inkP = load ? getInk(load).catch(function () { return null; }) : Promise.resolve(null);
     if (m.kind === "paper") {
       inkP.then(function (rec) {
